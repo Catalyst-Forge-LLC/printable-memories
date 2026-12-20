@@ -119,7 +119,11 @@ function updateFrame(){
 function controls(){
   const {w,h}=dimensions();
   $('unit').value=unit;
-  $('hl').hidden=shape==='circle';updateText('wl',shape==='circle'?'Diameter':'Opening width');
+  $('hl').hidden=shape==='circle';
+  const suffix=' ('+unit+')';
+  updateText('wl',(shape==='circle'?'Diameter':'Opening width')+suffix);
+  updateText('heightLabel','Opening height'+suffix);
+  updateText('rimLabel','Extra per edge'+suffix);
   for(const button of $('shapes').children)pressed(button,button.dataset.shape===shape);
   for(const [key,n] of [['ow',ow],['oh',oh],['rim',rim]]){
     $(key).value=fmt(n);$(key).min=fmt(key==='rim'?0:2);$(key).max=fmt(key==='rim'?40:500);
