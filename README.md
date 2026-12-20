@@ -30,7 +30,9 @@ The planner keeps a cutting gap between prints and suggests a different paper or
 
 ## Privacy and limits
 
-The complete app, fonts, samples and face detector are embedded. The site needs no account, API keys, analytics or server code. All photo decoding and face detection happen on the device. The editor keeps its state in memory until the user reloads, closes or resets the page. It does not persist photos or edits in browser storage. Exported files remain wherever the user saves them. External links to Catalyst Forge open on request.
+The complete app, fonts, samples and face detector are embedded. The site needs no account, API keys, analytics or server code. All photo decoding and face detection happen on the device. The editor keeps its state in memory until the user reloads, closes or resets the page. It does not persist photos or edits in browser storage. Exported files remain wherever the user saves them.
+
+After a PDF or JPEG is ready, the print panel offers an optional link to support Catalyst Forge. The link opens Buy Me a Coffee in a separate tab. The app loads no third-party widget, shares no photos or print settings, and keeps the link off the printed sheet.
 
 JPEG, PNG and WebP are the primary inputs. Browser-supported AVIF and BMP files also work. Convert HEIC to JPEG first. Canvas decoding limits the working image to a 4,096 pixel longest side and 12.5 megapixels. Several large photos can consume substantial memory on phones. Face detection and rotation are suggestions. Profiles, extreme angles and distant faces may need manual framing. Printing cannot recover detail missing from the source.
 

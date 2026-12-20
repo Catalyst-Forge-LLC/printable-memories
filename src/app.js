@@ -414,6 +414,7 @@ window.ondrop=e=>{e.preventDefault();dragDepth=0;$('drop').hidden=true;if(!busy&
 window.onpaste=e=>{if(!busy&&!$('dialog').open&&e.clipboardData.files.length)add([...e.clipboardData.files])};
 
 function plan(){
+  exportStatus();
   const [pw,ph]=$('orientation').selectedIndex?[...papers[$('paper').value]].reverse():papers[$('paper').value];
   const items=portraits.flatMap(p=>p.skipped?[]:Array(p.qty).fill(p));
   const options={...dimensions(),pw,ph,margin:Number($('margin').value),count:items.length};
@@ -467,7 +468,7 @@ function preview(){
   const ctx=c.getContext('2d');ctx.scale(c.width/pw,c.height/ph);paintSheet(ctx,{...sheetOpts,pageIndex});
 }
 for(const id of ['paper','orientation','margin'])$(id).onchange=()=>{pageIndex=0;plan()};
-on('previous',()=>{pageIndex--;preview()});on('next',()=>{pageIndex++;preview()});
+on('previous',()=>{pageIndex--;exportStatus();preview()});on('next',()=>{pageIndex++;exportStatus();preview()});
 function atCursor(e){
   if(!sheetOpts?.pages.length)return -1;
   const {pw,ph,pages,w,h,items}=sheetOpts,box=$('sheet').getBoundingClientRect();
@@ -485,6 +486,11 @@ $('sheet').onclick=e=>{
   const i=atCursor(e);
   if(i>=0){pos=i;switchTab(false);canvas.focus({preventScroll:true})}
 };
+function exportStatus(kind){
+  $('support').hidden=!kind;
+  const prefix=kind==='pdf'?'PDF ready · ':kind==='jpg'?'JPEG ready · ':'';
+  updateText('printStatus',prefix+'Print at Actual Size (100%)');
+}
 async function save(kind){
   if(busy||!sheetOpts?.pages.length)return;
   dismiss();progress('Preparing '+(kind==='jpg'?'JPEG':'PDF')+'…');await wait();
@@ -493,8 +499,8 @@ async function save(kind){
     const link=document.createElement('a'),url=URL.createObjectURL(blob);
     link.download='Printable-Memories'+(kind==='jpg'&&sheetOpts.pages.length>1?'-'+(pageIndex+1):'')+'.'+kind;
     link.href=url;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-    notice('Print at 100% or Actual Size. Check the size before cutting.');
-  }catch(e){notice('Export failed. Try fewer copies or a smaller sheet.');console.error(e)}
+    exportStatus(kind);
+  }catch(e){exportStatus();notice('Export failed. Try fewer copies or a smaller sheet.');console.error(e)}
   finally{ready()}
 }
 on('pdf',()=>save('pdf'));on('jpg',()=>save('jpg'));

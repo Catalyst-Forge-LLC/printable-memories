@@ -133,11 +133,15 @@
 <button class="plain" id="fitTip" hidden></button>
 <div class="row cut"><span>{{Scissors}} Cut size</span><strong id="cut2"></strong></div>
 <div id="instructions">
-<b>Print at Actual Size (100%)</b>
+<b id="printStatus" role="status">Print at Actual Size (100%)</b>
 <p>Turn off “Fit to page” and borderless enlargement. <span id="measurement"></span> Cut along the outlines.</p>
 </div>
 <div class="downloads"><button class="primary wide" id="pdf">{{Download}} Download PDF</button>
 <button class="outline wide" id="jpg">{{ImageDown}} Save sheet as JPEG</button></div>
+<aside id="support" aria-label="Optional support for Catalyst Forge" hidden>
+<p><strong>Keep the forge burning</strong>Tips help us build free tools.</p>
+<a href="https://buymeacoffee.com/catalystforge" target="_blank" rel="noopener noreferrer" aria-label="Buy me a coffee · Support Catalyst Forge in a new tab">{{Coffee}} Buy me a coffee</a>
+</aside>
 </div></div>
 </section>
 </main>
@@ -153,6 +157,7 @@
 <h3>4. Check before cutting</h3><p>Choose the paper in Print sheet and in the printer. Print the PDF at <b>100% / Actual Size</b> with auto-fit and borderless enlargement off. Measure the scale line or one oval on a test sheet. If edges are clipped, try wider margins.</p></template>
 <template id="credits"><a class="forgelink" href="https://www.catalystforge.com/tools" target="_blank" rel="noopener noreferrer"><img width="96" height="50" src="@@FORGE@@" alt="Catalyst Forge">Explore our other tools {{ArrowUpRight}}</a><p>Your images are processed in this tab, including face detection. The app has no accounts, tracking, or uploads. Closing or reloading clears the workspace. Saved files stay on your device.</p>
 <p>Printable Memories is a free project by <a href="https://www.catalystforge.com/tools" target="_blank" rel="noopener noreferrer">Catalyst Forge</a>. All three sample photos are AI-generated. Your own images are cropped and rotated without generative edits.</p>
+<p>Tips are optional. The coffee link opens Buy Me a Coffee in a new tab. Your photos and print settings stay here.</p>
 <details><summary>Software, type and model licenses</summary><pre>@@LICENSES@@</pre></details></template>
 <script>@@LIB@@</script><script>@@DETECT@@</script><script>@@LAYOUT@@</script><script>@@EXPORT@@</script><script>@@APP@@</script>
 </body>
