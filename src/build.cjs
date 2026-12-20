@@ -18,4 +18,5 @@ const source=read('template.html').replace(/{{(\w+)}}/g,(_,name)=>{
 const dest=path.resolve(process.argv[2]||'index.html')
 fs.mkdirSync(path.dirname(dest),{recursive:true})
 fs.writeFileSync(dest,source)
+if(process.argv[2]) fs.copyFileSync('_headers',path.join(path.dirname(dest),'_headers'))
 console.log(dest,source.length)

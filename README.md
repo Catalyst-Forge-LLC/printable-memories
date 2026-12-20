@@ -41,7 +41,7 @@ The output path is relative to `src/`. No npm install is required.
 
 ## Hosting
 
-The deployable folder is `dist/` only. It contains a single self-contained HTML file. Serve it without script injection or third-party trackers. The page includes a restrictive content security policy and does not request remote fonts, models or scripts. **Save offline app** appears when hosted over HTTP or HTTPS. It downloads the same static file without the user's photo session. The app works with no network connection once that file is saved.
+The deployable folder is `dist/` only. It contains a self-contained HTML file and a Cloudflare `_headers` policy. The policy prevents automatic script insertion so the downloaded offline copy matches the local build. The page does not request remote fonts, models or scripts. **Save offline app** appears when hosted over HTTP or HTTPS. It downloads the same static file without the user's photo session. The app works with no network connection once that file is saved.
 
 The demo uses an AI-generated photograph of a child in a meadow. Keep personal photos and test printouts outside the repository.
 
@@ -49,5 +49,5 @@ The demo uses an AI-generated photograph of a child in a meadow. Keep personal p
 
 The production target is an assets-only Worker named `printable-memories`. Its custom domain is `printablememories.app`. The build and layout tests work independently of Cloudflare.
 
-Use Node 22.18+ and a Cloudflare CLI session with access to the domain for deployments. `npm run ship:check` runs the layout tests, builds the page and performs a dry run. `npm run ship` repeats those checks and deploys the resulting build. Keep the output folder limited to the generated index file.
+Use Node 22.18+ and a Cloudflare CLI session with access to the domain for deployments. `npm run ship:check` runs the layout tests, builds the page and performs a dry run. `npm run ship` repeats those checks and deploys the resulting build. Keep the output folder limited to `index.html` and `_headers`.
 
