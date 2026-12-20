@@ -227,4 +227,39 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:36vh;o
   #sampleGallery{grid-template-columns:1fr}
   #sampleGallery button:nth-child(2){grid-column:1}
 }
+.projectTools{display:flex;align-items:center;gap:20px}
+.headtools #saveProject{color:var(--pine);background:var(--mint);border:1px solid #cddaca;padding:0 12px;border-radius:9px;min-height:39px}
+#saveProject:hover{background:#deebdf;text-decoration:none}
+.nameField{margin:10px 0 8px;font-size:14px}
+.nameField span{display:flex;align-items:center;background:white;border-radius:9px;border:1px solid #bac8ba;padding-right:12px;color:var(--mute)}
+.nameField span:focus-within{outline:2px solid var(--pine)}
+#projectName{font-size:16px;padding:11px;min-width:0;flex:1;border:none;background:transparent;outline:none}
+#projectSummary{font-size:13px;color:var(--mute)}
+.privateZip{display:flex;gap:10px;align-items:flex-start;padding:14px 15px;background:var(--mint);border-radius:10px;font-size:13px}
+.privateZip .ico{margin-top:3px;width:16px;height:16px;flex:none}
+#drop{text-align:center;padding-inline:20px}
+@media(max-width:960px){
+  .headtools,.projectTools{gap:14px}
+  .headtools .plain{font-size:13px}
+  #help span{display:none}
+  #help{width:34px}
+  .headtools #again{font-size:0;gap:0;width:33px}
+}
+@media(max-width:740px){
+  .top{min-height:68px;height:auto;flex-wrap:wrap;padding-block:11px;column-gap:5px}
+  .top .brand{margin-right:auto}
+  .headtools{display:contents}
+  .projectTools{width:100%;order:1;justify-content:center;gap:28px;margin-top:5px}
+  .projectTools .plain{min-height:35px}
+  .headtools #saveProject{min-height:35px}
+  .top:has(#saveProject[hidden]) .projectTools{display:contents}
+  .top:has(#saveProject[hidden]) .brand{width:100%;justify-content:center;margin:0 0 3px}
+  .top:has(#saveProject[hidden]){justify-content:center;column-gap:22px;padding-bottom:6px}
+  .top:has(#saveProject[hidden]) #help{width:auto}
+  .top:has(#saveProject[hidden]) #help span{display:inline}
+}
+@media(max-width:420px){
+  #dialog:has(.nameField){padding:20px}
+  #dialog:has(.nameField) .dialogbuttons button{padding-inline:12px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

@@ -18,8 +18,14 @@
 <body>
 <header><div class="wrap top">
 <div class="brand"><img src="@@ICON@@" width="42" height="44" alt="">Printable <em>Memories</em></div>
-<div class="headtools"><button id="again" class="plain" hidden>{{RotateCcw}} Start over</button><button class="plain" id="help">{{CircleHelp}} <span>How it works</span></button></div>
+<div class="headtools">
+<div class="projectTools">
+<button id="openProject" class="plain" title="Open a Printable Memories ZIP">{{FolderOpen}} Open project</button>
+<button id="saveProject" class="plain" title="Download this project as a ZIP" hidden>{{Save}} Save project</button>
+</div>
+<button id="again" class="plain" hidden>{{RotateCcw}} Start over</button><button class="plain" id="help">{{CircleHelp}} <span>How it works</span></button></div>
 </div></header>
+<input type="file" id="projectFile" accept=".zip,application/zip,application/x-zip-compressed" hidden>
 <input type="file" multiple id="files" accept="image/jpeg,image/png,image/webp,image/avif,image/bmp,.jpg,.jpeg,.png,.webp,.avif,.bmp" hidden>
 <main class="wrap">
 <section id="home">
@@ -147,18 +153,21 @@
 </main>
 <footer><div class="wrap foot"><span>Another fine free tool made by <a href="https://www.catalystforge.com/" target="_blank" rel="noopener noreferrer">Catalyst Forge</a>.</span><div><a id="offline" href="./index.html" download="Printable-Memories.html" hidden>{{Download}} Save offline app</a><button class="plain" id="privacy">Privacy &amp; credits</button></div></div></footer>
 <dialog id="dialog"><div class="row"><h2 id="dlgTitle"></h2><button class="icon" id="close" aria-label="Close">{{X}}</button></div><div id="body"></div><div class="dialogbuttons"><button class="outline" id="cancel">Cancel</button><button class="primary" id="ok">Got it</button></div></dialog>
-<div class="overlay" hidden id="drop">{{ImagePlus}} Drop photos here</div>
+<div class="overlay" hidden id="drop">{{ImagePlus}} Drop photos or a project ZIP here</div>
 <div class="overlay" id="loading" hidden><div class="spinner"></div><span id="status" role="status"></span><button class="outline" id="stop">Stop</button></div>
 <div role="status" id="toast" hidden><span id="message"></span><button class="plain" id="undo">Undo</button><button class="icon" id="dismiss" aria-label="Dismiss">{{X}}</button></div>
 <template id="samples"><p>These photos were generated with AI. The girl and her grandmother each appear twice. Choose a photo to see its portraits, then <b>Skip</b> any you’d like to leave off the print sheet.</p><div id="sampleGallery"></div></template>
-<template id="guide"><h3>1. Pick your photos</h3><p>Choose photos or drop them on the page. <b>Add photos</b> keeps earlier portraits. If you tried the demo, <b>Clear samples</b> removes just those examples. Use the arrows or thumbnails to review each face. <b>Skip</b> leaves a portrait off the print sheet until you choose <b>Include</b>. <b>Remove</b> deletes just that crop, with a chance to undo. Choose <b>Add another crop</b> to frame someone we missed.</p>
-<h3>2. Choose a size</h3><p>Pick a preset or enter your own measurements. For frames, measure the opening across its center and add the amount hidden on <b>each edge</b>. The ornament preset adds 1 mm to each edge of a 31 × 38 mm opening for a 33 × 40 mm cut. Other presets start with zero extra for an exact cut. Check the cut size before printing. The size applies to every portrait.</p>
-<h3>3. Position each portrait</h3><p>Drag or use the arrow keys to move. Pinch, scroll, or use the sliders to zoom and straighten. Tap − or + for a single percentage point of zoom or half a degree of rotation. The shaded rim sits behind the frame. Choose <b>View in frame</b> to check the final crop.</p>
-<h3>4. Check before cutting</h3><p>Choose the paper in Print sheet and in the printer. Print the PDF at <b>100% / Actual Size</b> with auto-fit and borderless enlargement off. Measure the scale line or one oval on a test sheet. If edges are clipped, try wider margins.</p></template>
+<template id="guide">@@GUIDE@@</template>
+<template id="saveGuide">
+<label class="nameField">Project name<span><input id="projectName" type="text" maxlength="90" autocomplete="off" spellcheck="false" autofocus><b>.zip</b></span></label>
+<p id="projectSummary"></p>
+<p>Use <b>Open project</b> to edit this ZIP later. You can also drop it onto the page without unzipping it.</p>
+<p class="privateZip">{{LockKeyhole}}<span><b>Keep the ZIP private.</b> It includes uncropped photos, even when you skip a face. Nothing is uploaded.</span></p>
+</template>
 <template id="credits"><a class="forgelink" href="https://www.catalystforge.com/tools" target="_blank" rel="noopener noreferrer"><img width="96" height="50" src="@@FORGE@@" alt="Catalyst Forge">Explore our other tools {{ArrowUpRight}}</a><p>Your images are processed in this tab, including face detection. The app has no accounts, tracking, or uploads. Closing or reloading clears the workspace. Saved files stay on your device.</p>
 <p>Printable Memories is a free project by <a href="https://www.catalystforge.com/tools" target="_blank" rel="noopener noreferrer">Catalyst Forge</a>. All three sample photos are AI-generated. Your own images are cropped and rotated without generative edits.</p>
 <p>Tips are optional. The coffee link opens Buy Me a Coffee in a new tab. Your photos and print settings stay here.</p>
 <details><summary>Software, type and model licenses</summary><pre>@@LICENSES@@</pre></details></template>
-<script>@@LIB@@</script><script>@@DETECT@@</script><script>@@LAYOUT@@</script><script>@@EXPORT@@</script><script>@@APP@@</script>
+<script>@@LIB@@</script><script>@@DETECT@@</script><script>@@LAYOUT@@</script><script>@@EXPORT@@</script><script>@@PROJECT@@</script><script>@@APP@@</script>
 </body>
 </html>

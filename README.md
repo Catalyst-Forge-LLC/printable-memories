@@ -16,6 +16,16 @@ Another fine free tool made by [Catalyst Forge](https://www.catalystforge.com/).
 4. Set the copies per portrait, open **Print sheet**, then choose paper, orientation and margins. To adjust a portrait, select it directly on the sheet. Save a PDF of all sheets or a JPEG of the sheet currently shown.
 5. Choose the matching paper in the print dialog. Print the PDF at **Actual Size (100%)** with fitting and automatic borderless enlargement off. Verify the one-inch scale mark when present, or measure a test cutout. Widen margins if your printer clips the edges. Cut on the outlines.
 
+## Save and reopen a project
+
+1. Select **Save project** from the editor or print preview, name the project and choose **Download ZIP**. Save again after making further changes. Each download is a separate snapshot.
+2. Keep the ZIP intact and private. It contains the uncropped working photos, including people outside a crop and any you skipped. Anyone with the ZIP can see those photos. It is not encrypted.
+3. On the same device or another one, choose **Open project** or drop the ZIP onto the page. The editor checks the project locally before asking to replace any current work. If you have unsaved edits, cancel and save those first.
+
+The ZIP preserves portrait order, the selected portrait, edits and suggested crops, skipped faces, copies, frame dimensions, units, preset, paper, orientation and margins. It opens in the editor without running face detection again. The ZIP contains one lossless PNG per source used in the project at its working resolution. Keep your original camera files separately.
+
+Use **Save offline app** to download the software itself. Use **Download PDF** or **Save sheet as JPEG** for a finished print.
+
 ## Wallet prints
 
 Choose a wallet preset under **Frame size**. This sets the cut size separately from the paper size in **Print sheet**. With 4 mm margins on 4 × 6 inch paper, the sheet fits the following quantities.
@@ -36,18 +46,21 @@ After a PDF or JPEG is ready, the print panel offers an optional link to support
 
 JPEG, PNG and WebP are the primary inputs. Browser-supported AVIF and BMP files also work. Convert HEIC to JPEG first. Canvas decoding limits the working image to a 4,096 pixel longest side and 12.5 megapixels. Several large photos can consume substantial memory on phones. Face detection and rotation are suggestions. Profiles, extreme angles and distant faces may need manual framing. Printing cannot recover detail missing from the source.
 
+Project files can contain up to 100 working photos, 128 million pixels in total and 1,000 portraits. The archive limit is 512 MiB. A device may run out of memory earlier. If necessary, save smaller projects. Only ZIPs created by Printable Memories can be opened. Extracting and repacking a ZIP changes its structure and may prevent reopening.
+
 ## Development
 
 All runtime dependencies are included. Rebuild from the package root with Node 18 or later.
 
 ```sh
 node src/build.cjs ../dist/index.html
-node --test src/layout.test.cjs
+npm test
 ```
 
 The output path is relative to `src/`. No npm install is required.
 
-- `src/template.html`, `src/style.css`, `src/mark.svg` and `src/app.js` contain the interface, interactions and crop math.
+- `src/template.html`, `src/style.css`, `src/mark.svg` and `src/app.js` contain the interface, interactions and crop math. The help dialog uses `src/guide.html` and `src/guide.css`.
+- `src/project.js` stores a versioned `project.json` and one `photos/N.png` for each working image. `src/project-zip.js` writes standard uncompressed ZIP entries and checks entry names, bounds, headers and CRCs before opening a project. The browser never extracts files to disk.
 - `src/face/detector.js` is a standalone JavaScript implementation with the embedded YuNet March 2023 model. Its original model URL, hash and notice are included. The model is a local face detector. It does not identify individuals.
 - `src/layout.js` calculates sheet positions in millimeters using regular and staggered layouts. It looks for a clear scale bar area and can distribute a partial batch across the same number of sheets to preserve the bar. It never reduces the requested sizes to fit more images.
 - `src/export.js` shares preview and print geometry. It writes cut paths, masked portraits and print-size preferences to PDF. A 4 × 6 inch JPEG contains 2,540 × 3,810 pixels at 635 ppi. Larger formats normally use 300 ppi.

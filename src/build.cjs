@@ -7,12 +7,13 @@ const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&g
 const icons=require('./vendor/icons.json')
 const notice=[read('face/NOTICE.txt'),...fs.readdirSync('vendor').filter(x=>x.endsWith('.txt')).map(n=>n+'\n'+read('vendor/'+n))].join('\n\n')
 const dict={
-  CSS:read('style.css').replace(/@@(INTER|ITALIC|NEWS)@@/g,(_,n)=>data('vendor/'+(n==='NEWS'?'newsreader':n.toLowerCase())+'.woff2','font/woff2')),
+  CSS:read('style.css').replace(/@@(INTER|ITALIC|NEWS)@@/g,(_,n)=>data('vendor/'+(n==='NEWS'?'newsreader':n.toLowerCase())+'.woff2','font/woff2'))+'\n'+read('guide.css'),
+  PROJECT:read('project-zip.js')+'\n'+read('project.js'),
   SAMPLE:data('vendor/meadow.jpg','image/jpeg'),GROUP:data('vendor/group.jpg','image/jpeg'),SOLO:data('vendor/solo.jpg','image/jpeg'),
   ICON:data('mark.svg','image/svg+xml'),LICENSES:esc(notice),FORGE:data('vendor/forge.svg','image/svg+xml'),
   LIB:read('vendor/pdf.js'),DETECT:read('face/detector.js'),LAYOUT:read('layout.js'),EXPORT:read('export.js'),APP:read('app.js')
 }
-const source=read('template.html').replace(/{{(\w+)}}/g,(_,name)=>{
+const source=read('template.html').replace('@@GUIDE@@',()=>read('guide.html')).replace(/{{(\w+)}}/g,(_,name)=>{
  const parts=icons[name].map(([tag,attrs])=>'<'+tag+' '+Object.entries(attrs).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')
  return '<svg class="ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+parts+'</svg>'
 }).replace(/@@(\w+)@@/g,(_,id)=>dict[id].replace(/<\/script/gi,'<\\/script'))

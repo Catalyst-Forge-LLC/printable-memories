@@ -6,6 +6,7 @@ const rad=angle=>angle*Math.PI/180, norm=a=>((a+540)%360)-180;
 const unitSize={mm:1,cm:10,in:25.4}, papers={'4':[101.6,152.4],'5':[127,177.8],'10':[100,150],'8':[203.2,254],us:[215.9,279.4],a4:[210,297],a5:[148,210]};
 let unit='mm',shape='oval',ow=31,oh=38,rim=1,portraits=[],pos=0,pageIndex=0,inFrame=false,busy=false,abort=false;
 let sheetOpts=null,restore=null,timer,viewScale=1;
+let projectName='';
 const selected=()=>portraits[pos],fmt=n=>Number((n/unitSize[unit]).toFixed(unit==='in'?5:3));
 const dimensions=()=>({w:ow+2*rim,h:(shape==='circle'?ow:oh)+2*rim,shape});
 const label=(w,h)=>fmt(w)+' × '+fmt(h)+' '+unit;
@@ -60,11 +61,14 @@ function dialog(title,content,action,fn){
   else updateText('body',content);
   $('cancel').hidden=!fn;updateText('ok',action||'Got it');
   $('ok').onclick=()=>{$('dialog').close();fn?.()};
-  $('dialog').showModal();$('dialog').scrollTop=0;
+  $('dialog').showModal();$('dialog').scrollTop=0;$('body').scrollTop=0;
 }
+$('dialog').onclose=()=>{
+  if(!$('dialog').open){$('ok').onclick=null;$('body').replaceChildren()}
+};
 on('help',()=>dialog('How it works',$('guide')));
 on('privacy',()=>dialog('Privacy & credits',$('credits')));
-on('cuthelp',()=>dialog('Measuring the frame',$('guide').content.querySelectorAll('p')[1].innerText||$('guide').content.querySelectorAll('p')[1].textContent));
+on('cuthelp',()=>dialog('Measuring the frame',$('guide').content.querySelector('#measureGuide').textContent));
 on('cancel',()=>$('dialog').close());on('close',()=>$('dialog').close());
 function progress(msg,canStop=false){
   busy=true;$('status').textContent=msg;$('stop').hidden=!canStop;$('loading').hidden=false;
@@ -209,7 +213,7 @@ function setTab(print){
 }
 function showEditor(){
   const any=!!portraits.length;
-  $('home').hidden=any;$('studio').hidden=$('again').hidden=!any;
+  $('home').hidden=any;$('studio').hidden=$('again').hidden=$('saveProject').hidden=!any;
   $('sampleTools').hidden=!portraits.some(p=>p.demo);
   $('clearSamples').hidden=!portraits.some(p=>!p.demo);
   sheetOpts=null;
@@ -285,7 +289,7 @@ on('remove',()=>{
   });
 });
 on('again',()=>dialog('Start over?','This clears the photos and frame settings from this tab. Your original photos and saved files stay on your device.','Start over',()=>{
-  dismiss();portraits=[];sheetOpts=null;shape='oval';ow=31;oh=38;rim=1;unit='mm';view(false);
+  dismiss();portraits=[];sheetOpts=null;projectName='';shape='oval';ow=31;oh=38;rim=1;unit='mm';view(false);
   $('preset').value='ornament';
   for(const id of ['paper','margin','orientation'])$(id).selectedIndex=0;
   showEditor();scrollTo(0,0);
@@ -335,14 +339,14 @@ function switchTab(print){setTab(print);scrollTo(0,0)}
 for(const b of ['printTab','preview'])on(b,()=>switchTab(true));
 for(const b of ['editTab','back'])on(b,()=>switchTab(false));
 
-async function decode(file,demo){
+async function decode(file,demo=false,workingCopy=false){
   let url;
   try{
     const img=demo?file:new Image();
     if(!demo){url=URL.createObjectURL(file);img.src=url}
     await img.decode();
     const source=document.createElement('canvas');
-    const factor=Math.min(1,4096/Math.max(img.naturalWidth,img.naturalHeight),Math.sqrt(12500000/(img.naturalWidth*img.naturalHeight)));
+    const factor=workingCopy?1:Math.min(1,4096/Math.max(img.naturalWidth,img.naturalHeight),Math.sqrt(12500000/(img.naturalWidth*img.naturalHeight)));
     source.width=Math.max(1,Math.round(img.naturalWidth*factor));source.height=Math.max(1,Math.round(img.naturalHeight*factor));
     const ctx=source.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,source.width,source.height);
     ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,source.width,source.height);return source;
@@ -370,6 +374,7 @@ async function add(files,demo=false){
       }catch(e){failed++;console.warn('Unable to decode image',e.name)}
     }
     if(batch.length){
+      if(!portraits.length)projectName='';
       pos=portraits.length;portraits.push(...batch);showEditor();view(false);scrollTo(0,0);
     }
     const messages=[];
@@ -379,8 +384,87 @@ async function add(files,demo=false){
     if(messages.length)notice(messages.join(' '));
   }finally{ready()}
 }
+function download(blob,name){
+  const link=document.createElement('a'),url=URL.createObjectURL(blob);
+  link.href=url;link.download=name;document.body.appendChild(link);
+  try{link.click()}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+}
+function safeName(name){
+  const clean=name.trim().replace(/\.zip$/i,'').replace(/[<>:"/\\|?*\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'-').slice(0,90).replace(/[. ]+$/,'');
+  return clean||'Printable Memories';
+}
+on('saveProject',()=>{
+  if(busy||!portraits.length)return;
+  dialog('Save project',$('saveGuide'),'Download ZIP',()=>saveProject(safeName($('projectName').value)));
+  const input=$('projectName'),count=new Set(portraits.map(p=>p.source)).size;
+  updateText('projectSummary',count+' photo'+(count===1?'':'s')+' · '+portraits.length+' portrait'+(portraits.length===1?'':'s')+' · All edits and print settings');
+  input.value=projectName||'Printable Memories';input.select();
+  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('ok').click()}};
+});
+async function saveProject(name){
+  if(busy||!portraits.length)return;
+  dismiss();progress('Preparing project…');
+  try{
+    const blob=await MemoryProject.save({
+      portraits,selected:pos,inFrame,
+      frame:{unit,shape,ow,oh,rim,preset:$('preset').value},
+      print:{paper:$('paper').value,orientation:$('orientation').selectedIndex,margin:$('margin').value}
+    },(i,n)=>progress(i?'Saving photo '+i+' of '+n:'Finishing ZIP…'));
+    download(blob,name+'.zip');projectName=name;
+    notice('Project ZIP ready. Use Open project to edit it later.');
+  }catch(e){
+    notice(e instanceof RangeError?'Project too large for one ZIP. Try a smaller group of photos.':'Could not save the project. Your edits are still here.');
+  }finally{ready()}
+}
+function loadWorkspace(saved,name){
+  dismiss();pointers.clear();
+  ({unit,shape,ow,oh,rim}=saved.frame);
+  projectName=name;portraits=saved.portraits;pos=saved.selected;
+  $('preset').value=saved.frame.preset;
+  $('paper').value=saved.print.paper;$('orientation').selectedIndex=saved.print.orientation;
+  $('margin').value=saved.print.margin;
+  portraits.forEach(fitCrop);
+  showEditor();view(saved.inFrame);scrollTo(0,0);
+}
+async function openProject(file){
+  if(busy||!file)return;
+  progress('Checking project ZIP…');
+  let saved;
+  try{
+    saved=await MemoryProject.open(file,png=>decode(png,false,true),
+      (i,n)=>progress('Opening photo '+i+' of '+n));
+    if(!Object.hasOwn(papers,saved.print.paper)||![...$('margin').options].some(o=>o.value===saved.print.margin)){
+      throw new Error('Unsupported paper settings');
+    }
+    const f=saved.frame,p=presets.get(f.preset);
+    if(!p||p.shape!==f.shape||p.w*unitSize[p.unit]!==f.ow||p.h*unitSize[p.unit]!==f.oh||p.rim*unitSize[p.unit]!==f.rim){
+      f.preset='custom';
+    }
+  }catch(e){
+    const newer=e.message==='Newer project version';
+    const msg=newer?'This project needs a newer version of Printable Memories.':
+      file.size>512*1024*1024?'This ZIP exceeds the 512 MB project limit.':
+      'Choose an intact ZIP downloaded from Save project. Open it without unzipping or repacking it.';
+    dialog('Can’t open project',msg+(portraits.length?' Your current project is unchanged.':''));
+    return;
+  }finally{ready()}
+  const name=safeName(file.name),apply=()=>loadWorkspace(saved,name);
+  if(!portraits.length){apply();return}
+  dialog('Replace current project?','Opening “'+name+'” will replace the photos and edits in this tab. If you want to keep them, cancel and choose Save project first.','Open project',apply);
+  $('cancel').focus();
+}
+on('openProject',()=>$('projectFile').click());
+$('projectFile').onchange=()=>{
+  const file=$('projectFile').files[0];$('projectFile').value='';openProject(file);
+};
+function importFiles(files){
+  if(files.some(f=>/\.zip$/i.test(f.name)||['application/zip','application/x-zip-compressed'].includes(f.type))){
+    if(files.length!==1){notice('Open one project ZIP at a time, then add photos separately.');return}
+    openProject(files[0]);
+  }else add(files);
+}
 for(const button of document.querySelectorAll('.choose'))button.onclick=()=>$('files').click();
-$('files').onchange=()=>{const files=Array.from($('files').files);$('files').value='';add(files)};
+$('files').onchange=()=>{const files=Array.from($('files').files);$('files').value='';importFiles(files)};
 on('sample',()=>add(samples,true));
 on('showSamples',()=>{
   dialog('Sample photos',$('samples'));
@@ -410,8 +494,8 @@ let dragDepth=0;
 window.ondragenter=e=>{if(e.dataTransfer.types.includes('Files')&&!busy&&!$('dialog').open){dragDepth++;$('drop').hidden=false}};
 window.ondragover=e=>{e.preventDefault()};
 window.ondragleave=()=>{if(--dragDepth<=0){dragDepth=0;$('drop').hidden=true}};
-window.ondrop=e=>{e.preventDefault();dragDepth=0;$('drop').hidden=true;if(!busy&&!$('dialog').open)add([...e.dataTransfer.files])};
-window.onpaste=e=>{if(!busy&&!$('dialog').open&&e.clipboardData.files.length)add([...e.clipboardData.files])};
+window.ondrop=e=>{e.preventDefault();dragDepth=0;$('drop').hidden=true;if(!busy&&!$('dialog').open)importFiles([...e.dataTransfer.files])};
+window.onpaste=e=>{if(!busy&&!$('dialog').open&&e.clipboardData.files.length)importFiles([...e.clipboardData.files])};
 
 function plan(){
   exportStatus();
@@ -496,9 +580,7 @@ async function save(kind){
   dismiss();progress('Preparing '+(kind==='jpg'?'JPEG':'PDF')+'…');await wait();
   try{
     const blob=await makePrint({...sheetOpts,kind,pageIndex,progress:(done,total)=>progress('Preparing print · '+done+' of '+total)});
-    const link=document.createElement('a'),url=URL.createObjectURL(blob);
-    link.download='Printable-Memories'+(kind==='jpg'&&sheetOpts.pages.length>1?'-'+(pageIndex+1):'')+'.'+kind;
-    link.href=url;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    download(blob,'Printable-Memories'+(kind==='jpg'&&sheetOpts.pages.length>1?'-'+(pageIndex+1):'')+'.'+kind);
     exportStatus(kind);
   }catch(e){exportStatus();notice('Export failed. Try fewer copies or a smaller sheet.');console.error(e)}
   finally{ready()}
