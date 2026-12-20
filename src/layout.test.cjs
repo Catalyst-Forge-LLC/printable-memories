@@ -65,6 +65,16 @@ test('Nine ornaments on a single 4 x 6 sheet',()=>{
   assert.deepEqual(slots.map(({x,y})=>[+x.toFixed(4),+y.toFixed(4)]),expected);
 });
 
+test('Wallet cutouts keep their exact size on 4 × 6 paper with 4 mm margins',()=>{
+  for (const [width,height,portrait,landscape] of [[1.75,2.5,4,3],[2,3,1,2],[2.5,3.5,1,2]]) {
+    const wallet={...defaults,shape:'rect',w:width*25.4,h:height*25.4};
+    for (const [pw,ph,capacity] of [[101.6,152.4,portrait],[152.4,101.6,landscape]]) {
+      assert.equal(check({...wallet,pw,ph,count:capacity}).length,1);
+      assert.equal(check({...wallet,pw,ph,count:capacity+1}).length,2);
+    }
+  }
+});
+
 test('Last sheets recenter portraits and retain scale',()=>{
   const pages=check({...defaults,count:19});
   assert.deepEqual(pages.map(p=>p.slots.length),[9,9,1]);

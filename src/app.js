@@ -12,6 +12,37 @@ const label=(w,h)=>fmt(w)+' × '+fmt(h)+' '+unit;
 const updateText=(id,txt)=>{$(id).textContent=txt};
 const pressed=(el,value)=>el.setAttribute('aria-pressed',String(value));
 $('cameo').src=$('example').src;
+$('sampleMeadow').src=$('example').src;
+const samples=[$('sampleMeadow'),$('sampleGroup'),$('sampleSolo')];
+const sampleNames=['Meadow','At the park','In the garden'];
+// Sizes are expressed in the units printed in the menu. Only the ornament has an overlap.
+const presets=new Map();
+function addSizes(group,shape,unit,rows){
+  const list=document.createElement('optgroup');list.label=group;
+  for(const [key,name,w,h=w,rim=0] of rows){
+    presets.set(key,{shape,unit,w,h,rim});
+    const size=shape==='circle'?w:w+' × '+h;
+    list.append(new Option(name+' · '+size+' '+unit,key));
+  }
+  $('preset').append(list);
+}
+addSizes('Wallet prints','rect','in',[
+  ['mini','Mini wallet',1.75,2.5],['wallet2','Wallet',2,3],['wallet','Wallet',2.5,3.5]
+]);
+addSizes('Oval frames','oval','mm',[
+  ['ornament','Ornament',31,38,1],['oval13','Oval',13,18],['oval18','Oval',18,25],['oval30','Oval',30,40]
+]);
+addSizes('Round frames (mm)','circle','mm',[
+  ['circle20','Circle',20],['circle25','Circle',25],['circle30','Circle',30]
+]);
+addSizes('Round frames (in)','circle','in',[
+  ['round1','Circle',1],['round15','Circle',1.5],['round2','Circle',2]
+]);
+addSizes('Square and rectangular prints','rect','in',[
+  ['square2','Square',2],['square3','Square',3],['print35','Photo',3.5,5],
+  ['print4','Photo',4,6],['print5','Photo',5,7],['print8','Photo',8,10]
+]);
+$('preset').value='ornament';
 $('offline').hidden=!/^https?:$/.test(location.protocol);
 $('help').setAttribute('aria-label','How it works');
 $('again').setAttribute('aria-label','Start over');
@@ -55,9 +86,10 @@ function minimum(p){
   const [x,y]=footprint(p.a);
   return Math.max(x/p.source.width,y/p.source.height)*1.001;
 }
+const zoomLimit=p=>Math.max(90,10000/Math.min(p.source.width,p.source.height));
 function constrain(p){
   const [w,h]=footprint(p.a),min=minimum(p);
-  p.s=clamp(p.s,min,Math.max(90,10000/Math.min(p.source.width,p.source.height))*min);
+  p.s=clamp(p.s,min,zoomLimit(p)*min);
   const dx=w/(2*p.s),dy=h/(2*p.s);
   p.x=clamp(p.x,dx,p.source.width-dx);
   p.y=clamp(p.y,dy,p.source.height-dy);
@@ -68,7 +100,7 @@ function initial(p){
   p.x=f?.cropX??p.source.width/2;
   p.y=f?.cropY??p.source.height/2;
   p.s=f?Math.min(shape==='circle'?ow:oh,ow*38/31)/f.cropHeight:minimum(p);
-  p.custom=false;constrain(p);
+  p.edit=null;constrain(p);
 }
 function draw(ctx,p){
   ctx.save();
@@ -110,9 +142,13 @@ function renderPortrait(canvas,p,editor=false){
 function updateFrame(){
   const p=selected();if(!p||$('editor').hidden)return;
   renderPortrait($('portrait'),p,true);
-  const level=p.s/minimum(p),range=Math.max(90,10000/Math.min(p.source.width,p.source.height));
+  const level=p.s/minimum(p),range=zoomLimit(p);
   $('zoom').value=1000*Math.log(level)/Math.log(range);
   $('angle').value=p.a;updateText('angleText',p.a+'°');updateText('zoomText',Math.round(level*100)+'%');
+  $('zoom').setAttribute('aria-valuetext',$('zoomText').textContent);
+  $('angle').setAttribute('aria-valuetext',$('angleText').textContent);
+  $('zoomDown').disabled=level<=1+1e-9;$('zoomUp').disabled=level>=range-1e-9;
+  $('angleDown').disabled=p.a<=-180;$('angleUp').disabled=p.a>=180;
   const current=$('thumbs').children[pos];
   if(current)renderPortrait(current.querySelector('canvas'),p);
 }
@@ -133,10 +169,11 @@ function controls(){
 function thumbnails(){
   $('thumbs').replaceChildren();
   portraits.forEach((p,i)=>{
-    const b=document.createElement('button');b.className='thumb';b.setAttribute('aria-label','Portrait '+(i+1)+' · '+p.name);
-    b.title='Portrait '+(i+1)+' · '+p.name;b.onclick=()=>select(i);
+    const b=document.createElement('button');b.className='thumb';
+    b.title='Portrait '+(i+1)+' · '+p.name+(p.skipped?' · Skipped':'');b.onclick=()=>select(i);
+    b.setAttribute('aria-label',b.title);b.classList.toggle('skipped',p.skipped);
     const c=document.createElement('canvas');b.append(c);
-    if(p.qty>1){const q=document.createElement('small');q.textContent='×'+p.qty;b.append(q)}
+    if(p.skipped||p.qty>1){const q=document.createElement('small');q.textContent=p.skipped?'Skipped':'×'+p.qty;b.append(q)}
     $('thumbs').append(b);renderPortrait(c,p);
   });
 }
@@ -144,8 +181,18 @@ function select(index,scroll=true){
   if(!portraits.length)return;
   pos=clamp(index,0,portraits.length-1);
   const p=selected();
-  updateText('position',(p.demo?'Sample  ·  ':'')+'Photo '+(pos+1)+' of '+portraits.length);
-  updateText('collection',portraits.length+' portrait'+(portraits.length===1?'':'s'));
+  const total=portraits.length,included=portraits.filter(item=>!item.skipped).length;
+  updateText('position',(p.demo?'Sample ':'Portrait ')+(pos+1)+' of '+total);
+  $('prevFace').hidden=$('nextFace').hidden=total<2;
+  $('prevFace').disabled=pos===0;$('nextFace').disabled=pos===total-1;
+  updateText('collection',included===total?total+' portrait'+(total===1?'':'s'):included+' of '+total+' included');
+  $('panhelp').hidden=$('skipIcon').hidden=p.skipped;
+  $('skipState').hidden=$('includeIcon').hidden=!p.skipped;
+  updateText('skipState',included?'Skipped for printing':'No portraits included');
+  updateText('skipLabel',p.skipped?'Include':'Skip');
+  $('skip').title=p.skipped?'Include this portrait on the print sheet':'Keep this portrait but leave it off the print sheet';
+  $('skip').classList.toggle('include',p.skipped);
+  $('preview').disabled=$('printTab').disabled=!included;
   updateText('qty',p.qty);$('less').disabled=p.qty<=1;$('more').disabled=p.qty>=99;
   Array.from($('thumbs').children).forEach((item,i)=>item.setAttribute('aria-current',String(i===pos)));
   if(scroll){
@@ -163,12 +210,13 @@ function setTab(print){
 function showEditor(){
   const any=!!portraits.length;
   $('home').hidden=any;$('studio').hidden=$('again').hidden=!any;
+  $('sampleTools').hidden=!portraits.some(p=>p.demo);
+  $('clearSamples').hidden=!portraits.some(p=>!p.demo);
   sheetOpts=null;
   if(any)setTab(false);
   else{$('thumbs').replaceChildren();$('portrait').width=0;$('sheet').width=0;pos=0}
 }
 function editSettings(){
-  const old=dimensions(),oldSize=Math.min(old.w,old.h);
   for(const key of ['ow','oh','rim']){
     const val=$(key).valueAsNumber;
     if(!Number.isFinite(val)||val<Number($(key).min)||val>Number($(key).max)){
@@ -176,14 +224,21 @@ function editSettings(){
     }
   }
   const parse=(key,prev)=>$(key).valueAsNumber===fmt(prev)?prev:$(key).valueAsNumber*unitSize[unit];
+  const before=[ow,oh,rim];
   ow=parse('ow',ow);oh=parse('oh',oh);rim=parse('rim',rim);
-  refreshSize(oldSize);
+  if(ow!==before[0]||oh!==before[1]||rim!==before[2])$('preset').value='custom';
+  refreshSize();
 }
-function refreshSize(oldSize){
+function fitCrop(p){
+  if(!p.edit){initial(p);return}
+  // A narrower crop may need to move to fill its corners. Keep the last
+  // intentional edit so that trying another size and returning is reversible.
   const {w,h}=dimensions();
-  for(const p of portraits){
-    if(p.custom){p.s*=Math.min(w,h)/oldSize;constrain(p)}else initial(p);
-  }
+  p.x=p.edit.x;p.y=p.edit.y;p.s=p.edit.s*(Math.min(w,h)/p.edit.size);
+  constrain(p);
+}
+function refreshSize(){
+  portraits.forEach(fitCrop);
   controls();thumbnails();select(pos);
 }
 for(const id of ['oh','ow','rim']){
@@ -191,9 +246,18 @@ for(const id of ['oh','ow','rim']){
   $(id).onkeydown=e=>{if(e.key==='Enter')$(id).blur()};
 }
 $('unit').onchange=()=>{unit=$('unit').value;controls()};
+$('preset').onchange=()=>{
+  const preset=presets.get($('preset').value);
+  if(!preset){$('ow').focus();$('ow').select();return}
+  const scale=unitSize[preset.unit];
+  shape=preset.shape;unit=preset.unit;
+  ow=preset.w*scale;oh=preset.h*scale;rim=preset.rim*scale;
+  refreshSize();
+};
 for(const b of $('shapes').children)b.onclick=()=>{
   if(b.dataset.shape===shape)return;
-  const {w,h}=dimensions();shape=b.dataset.shape;refreshSize(Math.min(w,h));
+  $('preset').value='custom';
+  shape=b.dataset.shape;refreshSize();
 };
 function view(flag){
   inFrame=flag;pressed($('view'),flag);
@@ -201,34 +265,49 @@ function view(flag){
   updateFrame();
 }
 on('view',()=>view(!inFrame));
+on('prevFace',()=>select(pos-1));on('nextFace',()=>select(pos+1));
+on('skip',()=>{
+  selected().skipped=!selected().skipped;
+  thumbnails();select(pos);
+});
 function copyCount(delta){selected().qty=clamp(selected().qty+delta,1,99);thumbnails();select(pos)}
 on('less',()=>copyCount(-1));on('more',()=>copyCount(1));
 function extra(){
-  const p={...selected(),face:null,qty:1};
+  const p={...selected(),face:null,qty:1,skipped:false};
   initial(p);portraits.splice(++pos,0,p);view(false);thumbnails();select(pos);
   notice('New crop added. Zoom in and drag to choose another subject.');
 }
 on('clone',extra);on('newcrop',extra);
 on('remove',()=>{
   const at=pos,[removed]=portraits.splice(pos,1);pos=Math.max(0,Math.min(at,portraits.length-1));
-  showEditor();notice('Portrait removed.',()=>{portraits.splice(at,0,removed);pos=at;showEditor()});
+  showEditor();notice('Portrait removed.',()=>{
+    fitCrop(removed);portraits.splice(at,0,removed);pos=at;showEditor();
+  });
 });
 on('again',()=>dialog('Start over?','This clears the photos and frame settings from this tab. Your original photos and saved files stay on your device.','Start over',()=>{
   dismiss();portraits=[];sheetOpts=null;shape='oval';ow=31;oh=38;rim=1;unit='mm';view(false);
+  $('preset').value='ornament';
   for(const id of ['paper','margin','orientation'])$(id).selectedIndex=0;
   showEditor();scrollTo(0,0);
 }));
 on('reset',()=>{initial(selected());updateFrame()});
-function change(fn){const p=selected();fn(p);p.custom=true;constrain(p);updateFrame()}
+function change(fn){
+  const p=selected(),{w,h}=dimensions();fn(p);constrain(p);
+  p.edit={x:p.x,y:p.y,s:p.s,size:Math.min(w,h)};updateFrame();
+}
 function turn(d){change(p=>p.a=norm(p.a+d))}
 on('ccw',()=>turn(-90));on('cw',()=>turn(90));
 $('angle').oninput=()=>change(p=>p.a=$('angle').valueAsNumber);
-$('zoom').oninput=()=>change(p=>p.s=minimum(p)*Math.pow(Math.max(90,10000/Math.min(p.source.width,p.source.height)),$('zoom').valueAsNumber/1000));
+$('zoom').oninput=()=>change(p=>p.s=minimum(p)*Math.pow(zoomLimit(p),$('zoom').valueAsNumber/1000));
+for(const [suffix,sign] of [['Down',-1],['Up',1]]){
+  on('zoom'+suffix,()=>change(p=>p.s+=sign*minimum(p)/100));
+  on('angle'+suffix,()=>change(p=>p.a=clamp(p.a+sign*.5,-180,180)));
+}
 const canvas=$('portrait'),pointers=new Map();
 function adjust(dx,dy,zoom=1,cx=0,cy=0){
   change(p=>{
     const t=rad(p.a),c=Math.cos(t),s=Math.sin(t),from=p.s;
-    p.s=clamp(p.s*zoom,minimum(p),minimum(p)*Math.max(90,10000/Math.min(p.source.width,p.source.height)));
+    p.s=clamp(p.s*zoom,minimum(p),minimum(p)*zoomLimit(p));
     const vx=((cx-dx)/from-cx/p.s)/viewScale,vy=((cy-dy)/from-cy/p.s)/viewScale;
     p.x+=vx*c+vy*s;p.y+=vy*c-vx*s;
   });
@@ -259,7 +338,7 @@ for(const b of ['editTab','back'])on(b,()=>switchTab(false));
 async function decode(file,demo){
   let url;
   try{
-    const img=demo?$('example'):new Image();
+    const img=demo?file:new Image();
     if(!demo){url=URL.createObjectURL(file);img.src=url}
     await img.decode();
     const source=document.createElement('canvas');
@@ -285,14 +364,13 @@ async function add(files,demo=false){
         try{faces=await findPortraits(source)}catch(e){err=true;console.error(e)}
         if(!faces.length){manual++;faces=[null]}
         for(const face of faces){
-          const p={source,face,qty:1,demo,name:demo?'Sample portrait':file.name};
+          const p={source,face,qty:1,demo,skipped:false,sampleIndex:demo?index:null,name:demo?'Sample · '+sampleNames[index]:file.name};
           initial(p);batch.push(p);
         }
       }catch(e){failed++;console.warn('Unable to decode image',e.name)}
     }
     if(batch.length){
-      if(portraits.length&&portraits.every(p=>p.demo)&&!demo)portraits=[];
-      pos=portraits.length;portraits.push(...batch);inFrame=false;showEditor();view(false);scrollTo(0,0);
+      pos=portraits.length;portraits.push(...batch);showEditor();view(false);scrollTo(0,0);
     }
     const messages=[];
     if(failed)messages.push(failed+' file'+(failed>1?'s':'')+' could not be opened. Try JPG, PNG or WebP.');
@@ -303,7 +381,31 @@ async function add(files,demo=false){
 }
 for(const button of document.querySelectorAll('.choose'))button.onclick=()=>$('files').click();
 $('files').onchange=()=>{const files=Array.from($('files').files);$('files').value='';add(files)};
-on('sample',()=>add([null],true));
+on('sample',()=>add(samples,true));
+on('showSamples',()=>{
+  dialog('Sample photos',$('samples'));
+  samples.forEach((img,index)=>{
+    const matches=portraits.filter(p=>p.sampleIndex===index);
+    const b=document.createElement('button'),photo=img.cloneNode();
+    photo.removeAttribute('id');
+    b.append(photo, sampleNames[index]+' · '+matches.length+' portrait'+(matches.length===1?'':'s'));
+    b.disabled=!matches.length;
+    b.onclick=()=>{
+      $('dialog').close();pos=portraits.indexOf(matches[0]);switchTab(false);
+      canvas.focus({preventScroll:true});
+    };
+    $('sampleGallery').append(b);
+  });
+});
+on('clearSamples',()=>{
+  const removed=portraits.filter(p=>p.demo),current=selected();
+  portraits=portraits.filter(p=>!p.demo);
+  pos=Math.max(0,portraits.indexOf(current));showEditor();
+  notice('Sample portraits removed.',()=>{
+    // Samples can only be opened on an empty workspace, so they always precede imports.
+    removed.forEach(fitCrop);portraits.unshift(...removed);pos=portraits.indexOf(current);showEditor();
+  });
+});
 let dragDepth=0;
 window.ondragenter=e=>{if(e.dataTransfer.types.includes('Files')&&!busy&&!$('dialog').open){dragDepth++;$('drop').hidden=false}};
 window.ondragover=e=>{e.preventDefault()};
@@ -313,12 +415,37 @@ window.onpaste=e=>{if(!busy&&!$('dialog').open&&e.clipboardData.files.length)add
 
 function plan(){
   const [pw,ph]=$('orientation').selectedIndex?[...papers[$('paper').value]].reverse():papers[$('paper').value];
-  const items=portraits.flatMap(p=>Array(p.qty).fill(p));
+  const items=portraits.flatMap(p=>p.skipped?[]:Array(p.qty).fill(p));
   const options={...dimensions(),pw,ph,margin:Number($('margin').value),count:items.length};
   const pages=planSheets(options);
+  suggestPaper(options,pages.length);
   pageIndex=clamp(pageIndex,0,Math.max(0,pages.length-1));
   sheetOpts={...options,pages,items,draw,title:'Printable Memories · Print at 100%'};
   preview();
+}
+function suggestPaper(options,total){
+  const tip=$('fitTip'),rotation=$('orientation').selectedIndex?0:1;
+  tip.hidden=true;tip.onclick=null;
+  if(total===1)return;
+  const turned=planSheets({...options,pw:options.ph,ph:options.pw}).length;
+  if(turned&&(!total||turned<total)){
+    const saved=total-turned;
+    tip.textContent='Use '+(rotation?'landscape':'portrait')+(total?' to save '+saved+' sheet'+(saved===1?'':'s'):' to fit this size');
+    tip.onclick=()=>{$('orientation').selectedIndex=rotation;pageIndex=0;plan()};
+  }else if(!total){
+    const {w,h,margin}=options;
+    const choices=[];
+    for(const option of $('paper').options){
+      const [pw,ph]=papers[option.value];
+      const fits=(x,y)=>w+2*margin<=x+1e-8&&h+2*margin<=y+1e-8;
+      if(fits(pw,ph)||fits(ph,pw))choices.push({option,area:pw*ph,turn:fits(pw,ph)?0:1});
+    }
+    if(!choices.length)return;
+    const {option,turn}=choices.sort((a,b)=>a.area-b.area)[0];
+    tip.textContent='Switch to '+option.text.split(' · ')[0]+' paper ('+(turn?'landscape':'portrait')+')';
+    tip.onclick=()=>{$('paper').value=option.value;$('orientation').selectedIndex=turn;pageIndex=0;plan()};
+  }else return;
+  tip.hidden=false;
 }
 function preview(){
   if(!sheetOpts||$('printing').hidden)return;
@@ -378,6 +505,6 @@ const observer=new ResizeObserver(()=>{
 observer.observe($('stage'));observer.observe($('paperstage'));
 let resize;
 window.addEventListener('resize',()=>{
-  clearTimeout(resize);resize=setTimeout(()=>{if(portraits.length&&!$('editor').hidden){thumbnails();select(pos,false)}},120);
+  clearTimeout(resize);resize=setTimeout(()=>{if(portraits.length&&!$('editor').hidden){thumbnails();select(pos)}},120);
 });
 })();

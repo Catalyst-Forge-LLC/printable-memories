@@ -4,21 +4,33 @@
 
 Another fine free tool made by [Catalyst Forge](https://www.catalystforge.com/).
 
-[Open Printable Memories](https://printablememories.app/) and choose **Try a sample** or **Choose photos**. To use it without a connection, choose **Save offline app** at the bottom of the page and open the downloaded HTML in a browser.
+[Open Printable Memories](https://printablememories.app/) and choose **Try samples** or **Choose photos**. To use it without a connection, choose **Save offline app** at the bottom of the page and open the downloaded HTML in a browser.
 
 [Read how an ornament led to Printable Memories](ORIGIN-JOURNAL.md).
 
 ## Make a print
 
-1. Choose photos or try the sample. The detector suggests one crop per face. Review all portraits, remove extras, and use **Add another crop** for faces it misses or a different subject.
-2. Choose an oval, circle or rectangle. Enter the visible opening and the amount hidden behind each edge. These settings apply to the whole batch. The initial 31 × 38 mm opening plus 1 mm along every edge gives a 33 × 40 mm cutout.
-3. Drag to position the photo. Use the sliders to straighten and zoom. The portrait also supports pinch, wheel, arrow keys, Shift with arrow keys for larger moves, and plus or minus. **View in frame** hides the overlap. Reset returns to the original suggested crop.
+1. Choose photos or try the samples. The detector suggests one crop per face. **Add photos** keeps earlier portraits, including edits and copies. **Clear samples** removes only the demo portraits once you add your own. Use **Add another crop** if the detector missed a subject.
+2. Choose a preset or enter your own oval, circle or rectangle measurements. These settings apply to every portrait. The ornament preset adds 1 mm along each edge of a 31 × 38 mm opening for a 33 × 40 mm cutout. Other presets start with zero extra. Measure your frame and adjust as needed.
+3. Use the arrows or thumbnails to compare portraits. **Skip** leaves a portrait and its copies off the print sheet until you select **Include**. **Remove** deletes just that portrait and offers **Undo**. Drag to position, use the sliders, or tap − and + for one percentage point of zoom or half a degree of rotation. The portrait also supports pinch, wheel, arrow keys, Shift with arrow keys for larger moves, and plus or minus. **View in frame** hides the overlap. Reset returns to the original suggested crop.
 4. Set the copies per portrait, open **Print sheet**, then choose paper, orientation and margins. To adjust a portrait, select it directly on the sheet. Save a PDF of all sheets or a JPEG of the sheet currently shown.
 5. Choose the matching paper in the print dialog. Print the PDF at **Actual Size (100%)** with fitting and automatic borderless enlargement off. Verify the one-inch scale mark when present, or measure a test cutout. Widen margins if your printer clips the edges. Cut on the outlines.
 
+## Wallet prints
+
+Choose a wallet preset under **Frame size**. This sets the cut size separately from the paper size in **Print sheet**. With 4 mm margins on 4 × 6 inch paper, the sheet fits the following quantities.
+
+| Cut size in inches | Portrait paper | Landscape paper |
+| --- | ---: | ---: |
+| 1.75 × 2.5 mini wallet | 4 | 3 |
+| 2 × 3 wallet | 1 | 2 |
+| 2.5 × 3.5 wallet | 1 | 2 |
+
+The planner keeps a cutting gap between prints and suggests a different paper orientation when it would save sheets. If the cutout is too large, choose a larger paper size or use the suggested settings. Every rectangular cut has square corners.
+
 ## Privacy and limits
 
-The complete app, fonts, sample and face detector are embedded. The site needs no account, API keys, analytics or server code. All photo decoding and face detection happen on the device. The editor keeps its state in memory until the user reloads, closes or resets the page. It does not persist photos or edits in browser storage. Exported files remain wherever the user saves them. External links to Catalyst Forge open on request.
+The complete app, fonts, samples and face detector are embedded. The site needs no account, API keys, analytics or server code. All photo decoding and face detection happen on the device. The editor keeps its state in memory until the user reloads, closes or resets the page. It does not persist photos or edits in browser storage. Exported files remain wherever the user saves them. External links to Catalyst Forge open on request.
 
 JPEG, PNG and WebP are the primary inputs. Browser-supported AVIF and BMP files also work. Convert HEIC to JPEG first. Canvas decoding limits the working image to a 4,096 pixel longest side and 12.5 megapixels. Several large photos can consume substantial memory on phones. Face detection and rotation are suggestions. Profiles, extreme angles and distant faces may need manual framing. Printing cannot recover detail missing from the source.
 
@@ -43,7 +55,7 @@ The output path is relative to `src/`. No npm install is required.
 
 The deployable folder is `dist/` only. It contains a self-contained HTML file and a Cloudflare `_headers` policy. The policy prevents automatic script insertion so the downloaded offline copy matches the local build. The page does not request remote fonts, models or scripts. **Save offline app** appears when hosted over HTTP or HTTPS. It downloads the same static file without the user's photo session. The app works with no network connection once that file is saved.
 
-The demo uses an AI-generated photograph of a child in a meadow. Keep personal photos and test printouts outside the repository.
+All three sample photos are AI-generated. The two solo portraits and the group photo yield five portraits to compare. Use **View samples** to see the original examples. Keep personal photos and test printouts outside the repository.
 
 ### Cloudflare
 
