@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbfaf5">
+<link rel="canonical" href="https://printablememories.app/">
+<meta name="author" content="Catalyst Forge">
+<meta property="og:title" content="Printable Memories · Tiny frames. Big memories.">
+<meta property="og:description" content="Free, true-size photo prints for lockets, ornaments and little frames. Your photos stay on your device.">
+<meta property="og:url" content="https://printablememories.app/">
+<meta name="description" content="Make true-size photo inserts for lockets, ornaments and small frames. Choose your shape, adjust each portrait and print at home. Free and private.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="@@ICON@@">
+<title>Printable Memories · Photos for tiny frames</title>
+<style>@@CSS@@</style>
+</head>
+<body>
+<header><div class="wrap top">
+<div class="brand"><img src="@@ICON@@" width="42" height="44" alt="">Printable <em>Memories</em></div>
+<div class="headtools"><button id="again" class="plain" hidden>{{RotateCcw}} Start over</button><button class="plain" id="help">{{CircleHelp}} <span>How it works</span></button></div>
+</div></header>
+<input type="file" multiple id="files" accept="image/jpeg,image/png,image/webp,image/avif,image/bmp,.jpg,.jpeg,.png,.webp,.avif,.bmp" hidden>
+<main class="wrap">
+<section id="home">
+<div class="hero">
+<div class="intro">
+<h1>Tiny frames.<br><em>Big memories.</em></h1>
+<p class="lead">Turn your favorite photos into perfectly sized prints for lockets, ornaments, and little frames.</p>
+<div class="cta"><button class="primary choose">{{ImagePlus}} Choose photos</button><button id="sample" class="plain">Try a sample {{ArrowRight}}</button></div>
+<p class="dropcopy">Or drop photos here <span>·</span> JPG, PNG, WebP</p>
+<div class="privacy">{{LockKeyhole}} Your photos stay on your device.</div>
+</div>
+<div class="art" aria-hidden="true">
+<div class="wash"></div>
+<div class="print"><img id="example" alt="" src="@@SAMPLE@@"><b class="tape"></b></div>
+<svg viewBox="0 0 540 466" class="sketch"><g fill="none" stroke="#46705d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M85 377c-4 24 12 48 53 51 37 3 80-20 66-33-19-19-56 61 62 30"/><path d="M250 420l19 4-11 14"/></g><g fill="#d28834"><path d="M42 45Q57 45 60 20Q62 45 79 45Q62 46 60 70Q57 47 42 45Z"/><path d="M16 72Q26 72 27 56Q30 72 39 72Q29 73 28 87Q26 73 16 72Z"/><path d="M484 344Q501 343 504 318Q507 343 523 344Q505 348 504 370Q501 347 484 344Z"/></g></svg>
+<div class="jewel"><svg class="ribbon" viewBox="0 -5 240 205"><defs>
+<linearGradient id="silk" gradientUnits="userSpaceOnUse" x1="73" x2="161"><stop stop-color="#183d33"/><stop offset=".36" stop-color="#5b8870"/><stop offset=".73" stop-color="#295845"/><stop offset="1" stop-color="#15392f"/></linearGradient>
+<linearGradient id="clasp" x2="1" y2="1"><stop stop-color="#87511b"/><stop offset=".27" stop-color="#fbe3a1"/><stop offset=".47" stop-color="#d69e43"/><stop offset=".8" stop-color="#88501e"/><stop offset="1" stop-color="#ffecad"/></linearGradient>
+</defs><g fill="none" stroke-linecap="round">
+<path d="M90 175C108 148 40 54 103 16C153-13 173 53 148 108" stroke="url(#silk)" stroke-width="12"/>
+<g transform="rotate(11 90 180)"><ellipse cx="90" cy="180" rx="11.5" ry="15.5" stroke="#784624" stroke-width="5.8"/><ellipse cx="90" cy="180" rx="11.5" ry="15.5" stroke="url(#clasp)" stroke-width="4.5"/></g>
+<path d="M148 108C132 142 102 148 90 175" stroke="url(#silk)" stroke-width="12"/>
+<path d="M91 157C101 130 44 53 105 17C154-10 169 56 147 107C131 140 100 146 88 173" stroke="#b0bc85" opacity=".55"/>
+</g></svg>
+<div class="bezel"><div class="inset"><div class="medallion"><img alt="" id="cameo"></div></div></div></div>
+</div></div>
+<div class="steps">
+<div>{{ScanFace}}<div><h3>Pick your photos</h3><p>We find faces and straighten them.</p></div></div>
+<div>{{Ruler}}<div><h3>Fit your frame</h3><p>Set the shape and exact measurements.</p></div></div>
+<div>{{Printer}}<div><h3>Print and cut</h3><p>Save a ready-to-print PDF or JPEG.</p></div></div>
+</div>
+</section>
+<section id="studio" hidden>
+<div class="studiohead">
+<div class="tabs"><button id="editTab" aria-pressed="true">{{Crop}} Frame photos</button><button id="printTab" aria-pressed="false">{{Printer}} Print sheet</button></div>
+<button class="choose outline">{{ImagePlus}} Add photos</button>
+</div>
+<div id="editor" class="panel">
+<div class="bench">
+<div class="benchhead"><span id="position"></span><button class="viewbtn" id="view" aria-pressed="false">{{Eye}} <span>View in frame</span></button></div>
+<div class="stage" id="stage"><canvas id="portrait" tabindex="0" aria-label="Move photo by dragging or using the arrow keys. Use plus or minus to zoom."></canvas></div>
+<div class="panhelp" id="panhelp">{{Move}} Drag to position <i>·</i> Scroll or pinch to zoom</div>
+</div>
+<div class="side">
+<div class="row"><h2>Frame size</h2><select class="compact" id="unit" aria-label="Units"><option>mm</option><option>cm</option><option>in</option></select></div>
+<div id="shapes" class="segments">
+<button data-shape="oval" aria-pressed="true"><b class="oval"></b>Oval</button>
+<button data-shape="circle" aria-pressed="false"><b class="circle"></b>Circle</button>
+<button data-shape="rect" aria-pressed="false"><b class="rect"></b>Rectangle</button>
+</div>
+<div class="dims">
+<label><span id="wl">Opening width</span><input type="number" id="ow" inputmode="decimal" step="any"></label>
+<label id="hl">Opening height<input type="number" id="oh" inputmode="decimal" step="any"></label>
+<label>Extra per edge<input type="number" id="rim" inputmode="decimal" step="any"></label>
+</div>
+<div class="row cut"><span>{{Scissors}} Cut size <button class="icon" id="cuthelp" title="How do I measure?" aria-label="How do I measure?">{{CircleHelp}}</button></span><strong id="cut"></strong></div>
+<div class="rule"></div>
+<div class="row"><h2>Adjust photo</h2><button class="plain" id="reset">{{RotateCcw}} Reset</button></div>
+<label class="slider">Zoom<input type="range" id="zoom" min="0" max="1000" step="1"><output id="zoomText" for="zoom"></output></label>
+<label class="slider">Rotate<input type="range" min="-180" max="180" step="0.5" id="angle"><output id="angleText" for="angle"></output></label>
+<div class="row more">
+<div class="group"><button id="ccw" class="icon" title="Rotate left 90°" aria-label="Rotate left 90 degrees">{{RotateCcw}}</button><button id="cw" class="icon" aria-label="Rotate right 90 degrees" title="Rotate right 90°">{{RotateCw}}</button><button id="clone" class="icon" aria-label="Make a new crop of this photo" title="Make a new crop from this photo">{{CopyPlus}}</button><button id="remove" class="icon" title="Remove portrait" aria-label="Remove portrait">{{Trash2}}</button></div>
+<div class="copies"><span>Copies</span><button class="icon" id="less" aria-label="Fewer copies">{{Minus}}</button><span id="qty"></span><button class="icon" id="more" aria-label="More copies">{{Plus}}</button></div>
+</div>
+<button class="primary wide" id="preview">Preview print sheet {{ArrowRight}}</button>
+</div></div>
+<div class="rail" id="rail">
+<div class="row"><span id="collection"></span><button class="plain" id="newcrop">{{ScanFace}} Add another crop</button></div>
+<div class="thumbs" id="thumbs"></div>
+</div>
+<div id="printing" class="panel" hidden>
+<div class="bench">
+<div class="benchhead"><span id="paperlabel"></span><span id="summary"></span></div>
+<div class="stage" id="paperstage"><canvas id="sheet" aria-label="Preview of the current print sheet"></canvas><p id="nofit" hidden>These cutouts are too large for the paper. Choose a larger sheet or reduce the frame size.</p></div>
+<div class="pagebar"><button class="icon" id="previous" aria-label="Previous sheet">{{ChevronLeft}}</button><span id="page"></span><button class="icon" id="next" aria-label="Next sheet">{{ChevronRight}}</button><span id="pickhint">Select a photo to adjust</span></div>
+</div>
+<div class="side">
+<div class="row"><h2>Print settings</h2><button id="back" class="plain">{{ArrowLeft}} Edit</button></div>
+<label>Paper size<select id="paper"><option value="4">4 × 6 in · Photo</option><option value="5">5 × 7 in · Photo</option><option value="10">10 × 15 cm · Photo</option><option value="8">8 × 10 in · Photo</option><option value="us">US Letter · 8.5 × 11 in</option><option value="a4">A4 · 210 × 297 mm</option><option value="a5">A5 · 148 × 210 mm</option></select></label>
+<div class="dims"><label>Orientation<select id="orientation"><option>Portrait</option><option>Landscape</option></select></label><label>Margins<select id="margin"><option value="4">4 mm</option><option value="6.35">¼ inch</option><option value="12.7">½ inch</option><option value="15">15 mm</option></select></label></div>
+<div class="row cut"><span>{{Scissors}} Cut size</span><strong id="cut2"></strong></div>
+<div id="instructions">
+<b>Print at Actual Size (100%)</b>
+<p>Turn off “Fit to page” and borderless enlargement. <span id="measurement"></span> Cut along the outlines.</p>
+</div>
+<div class="downloads"><button class="primary wide" id="pdf">{{Download}} Download PDF</button>
+<button class="outline wide" id="jpg">{{ImageDown}} Save sheet as JPEG</button></div>
+</div></div>
+</section>
+</main>
+<footer><div class="wrap foot"><span>Another fine free tool made by <a href="https://www.catalystforge.com/" target="_blank" rel="noopener noreferrer">Catalyst Forge</a>.</span><div><a id="offline" href="./index.html" download="Printable-Memories.html" hidden>{{Download}} Save offline app</a><button class="plain" id="privacy">Privacy &amp; credits</button></div></div></footer>
+<dialog id="dialog"><div class="row"><h2 id="dlgTitle"></h2><button class="icon" id="close" aria-label="Close">{{X}}</button></div><div id="body"></div><div class="dialogbuttons"><button class="outline" id="cancel">Cancel</button><button class="primary" id="ok">Got it</button></div></dialog>
+<div class="overlay" hidden id="drop">{{ImagePlus}} Drop photos here</div>
+<div class="overlay" id="loading" hidden><div class="spinner"></div><span id="status" role="status"></span><button class="outline" id="stop">Stop</button></div>
+<div role="status" id="toast" hidden><span id="message"></span><button class="plain" id="undo">Undo</button><button class="icon" id="dismiss" aria-label="Dismiss">{{X}}</button></div>
+<template id="guide"><h3>1. Pick your photos</h3><p>Choose several photos at once or drop them anywhere on the page. We look for faces on your device. Select <b>Add another crop</b> to frame someone we missed, or remove an unwanted portrait with the trash button.</p>
+<h3>2. Measure the frame</h3><p>Measure the opening straight across its center. Enter the width and height, then add the amount the frame hides on <b>each edge</b>. A 31 × 38 mm opening with 1 mm extra makes a 33 × 40 mm cutout. Set it to zero for an exact trim. The frame settings apply to every photo.</p>
+<h3>3. Position each portrait</h3><p>Drag or use the arrow keys to move. Pinch, scroll, or use the sliders to zoom and straighten. The shaded rim sits behind the frame. Choose <b>View in frame</b> to check the final crop.</p>
+<h3>4. Check before cutting</h3><p>Choose the paper in Print sheet and in the printer. Print the PDF at <b>100% / Actual Size</b> with auto-fit and borderless enlargement off. Measure the scale line or one oval on a test sheet. If edges are clipped, try wider margins.</p></template>
+<template id="credits"><a class="forgelink" href="https://www.catalystforge.com/tools" target="_blank" rel="noopener noreferrer"><img width="96" height="50" src="@@FORGE@@" alt="Catalyst Forge">Explore our other tools {{ArrowUpRight}}</a><p>Your images are processed in this tab, including face detection. The app has no accounts, tracking, or uploads. Closing or reloading clears the workspace. Saved files stay on your device.</p>
+<p>Printable Memories is a free project by <a href="https://www.catalystforge.com/tools" target="_blank" rel="noopener noreferrer">Catalyst Forge</a>. The demo uses an AI-generated sample. Your own images are cropped and rotated without generative edits.</p>
+<details><summary>Software, type and model licenses</summary><pre>@@LICENSES@@</pre></details></template>
+<script>@@LIB@@</script><script>@@DETECT@@</script><script>@@LAYOUT@@</script><script>@@EXPORT@@</script><script>@@APP@@</script>
+</body>
+</html>
