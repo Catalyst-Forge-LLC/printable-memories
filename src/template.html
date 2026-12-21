@@ -10,7 +10,7 @@
 <meta property="og:description" content="Free, true-size photo prints for wallets, lockets, ornaments and little frames. Your photos stay on your device.">
 <meta property="og:url" content="https://printablememories.app/">
 <meta name="description" content="Make wallet prints and true-size inserts for lockets, ornaments and small frames. Choose a size and framing, then print at home. Free and private.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="@@ICON@@">
 <title>Printable Memories · Wallet photos, lockets and ornaments</title>
 <style>@@CSS@@</style>
@@ -26,7 +26,7 @@
 <button id="again" class="plain" hidden>{{RotateCcw}} Start over</button><button class="plain" id="help">{{CircleHelp}} <span>How it works</span></button></div>
 </div></header>
 <input type="file" id="projectFile" accept=".zip,application/zip,application/x-zip-compressed" hidden>
-<input type="file" multiple id="files" accept="image/jpeg,image/png,image/webp,image/avif,image/bmp,.jpg,.jpeg,.png,.webp,.avif,.bmp" hidden>
+<input type="file" multiple id="files" accept="image/jpeg,image/png,image/webp,image/avif,image/bmp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.avif,.bmp,.heic,.heif" hidden>
 <main class="wrap">
 <section id="home">
 <div class="setup">
@@ -55,7 +55,7 @@
 <p id="lookHint" aria-live="polite"></p>
 <label id="orientChoice" class="autoChoice" hidden><input type="checkbox" id="startAuto" checked>Automatically choose portrait or landscape</label>
 <div class="cta"><button class="primary choose" id="startButton">{{ImagePlus}} <span id="startLabel">Choose photos</span></button><button class="plain" id="cancelDrop" hidden>Clear photos</button><button id="sample" class="plain">Try samples {{ArrowRight}}</button></div>
-<p class="dropcopy" id="dropHelp">Or drop photos here <span>·</span> JPG, PNG, WebP</p>
+<p class="dropcopy" id="dropHelp">Or drop photos here <span>·</span> JPG, HEIC, PNG, WebP</p>
 </div>
 <div class="examples">
 <div class="art" aria-hidden="true">
@@ -210,7 +210,7 @@ Light &amp; color<span id="toneState">Original</span>{{ChevronRight}}</button>
 </div></div>
 </section>
 </main>
-<footer><div class="wrap foot"><span>Another fine free tool made by <a href="https://www.catalystforge.com/" target="_blank" rel="noopener noreferrer">Catalyst Forge</a>.</span><div><a id="offline" href="./index.html" download="Printable-Memories.html" hidden>{{Download}} Save offline app</a><button class="plain" id="privacy">Privacy &amp; credits</button></div></div></footer>
+<footer><div class="wrap foot"><span>Another fine free tool made by <a href="https://catalystforge.com/tools/" target="_blank" rel="noopener noreferrer">Catalyst Forge</a>.</span><div><a id="offline" href="./index.html" download="Printable-Memories.html" hidden>{{Download}} Save offline app</a><button class="plain" id="privacy">Privacy &amp; credits</button></div></div></footer>
 <dialog id="dialog"><div class="row"><h2 id="dlgTitle"></h2><button class="icon" id="close" aria-label="Close">{{X}}</button></div><div id="body"></div><div class="dialogbuttons"><button class="outline" id="cancel">Cancel</button><button class="primary" id="ok">Got it</button></div></dialog>
 <div class="overlay" hidden id="drop">{{ImagePlus}} Drop photos or a project ZIP here</div>
 <div class="overlay" id="loading" hidden><div class="spinner"></div><span id="status" role="status"></span><button class="outline" id="stop">Stop</button></div>
@@ -262,10 +262,11 @@ Light &amp; color<span id="toneState">Original</span>{{ChevronRight}}</button>
 <p>Use <b>Open project</b> to edit this ZIP later. You can also drop it onto the page without unzipping it.</p>
 <p class="privateZip">{{LockKeyhole}}<span><b>Keep the ZIP private.</b> It includes uncropped photos, even when you skip a face. Nothing is uploaded.</span></p>
 </template>
-<template id="credits"><a class="forgelink" href="https://www.catalystforge.com/tools" target="_blank" rel="noopener noreferrer"><img width="96" height="50" src="@@FORGE@@" alt="Catalyst Forge">Explore our other tools {{ArrowUpRight}}</a><p>Your images are processed in this tab, including face detection. The app has no accounts, tracking, or uploads. Closing or reloading clears the workspace. Saved files stay on your device.</p>
-<p>Printable Memories is a free project by <a href="https://www.catalystforge.com/tools" target="_blank" rel="noopener noreferrer">Catalyst Forge</a>. All three sample photos are AI-generated. Your own images are cropped and rotated without generative edits.</p>
+<template id="credits"><a class="forgelink" href="https://catalystforge.com/tools/" target="_blank" rel="noopener noreferrer"><img width="96" height="50" src="@@FORGE@@" alt="Catalyst Forge">Explore our other tools {{ArrowUpRight}}</a><p>Your images are processed in this tab, including face detection. The app has no accounts, tracking, or uploads. Closing or reloading clears the workspace. Saved files stay on your device.</p>
+<p>Printable Memories is a free project by <a href="https://catalystforge.com/tools/" target="_blank" rel="noopener noreferrer">Catalyst Forge</a>. All three sample photos are AI-generated. Your own images are cropped and rotated without generative edits.</p>
 <p>Tips are optional. The coffee link opens Buy Me a Coffee in a new tab. Your photos and print settings stay here.</p>
 <details><summary>Software, type and model licenses</summary><pre>@@LICENSES@@</pre></details></template>
+<script id="heicWorker" type="text/plain">@@HEIC@@</script>
 <script>@@LIB@@</script><script>@@DETECT@@</script><script>@@LAYOUT@@</script><script>@@EXPORT@@</script><script>@@PROJECT@@</script><script>@@APP@@</script>
 </body>
 </html>

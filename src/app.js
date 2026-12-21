@@ -764,18 +764,26 @@ function switchTab(print){setTab(print);scrollTo(0,0)}
 for(const b of ['printTab','preview'])on(b,()=>switchTab(true));
 for(const b of ['editTab','back'])on(b,()=>switchTab(false));
 
-async function decode(file,demo=false,workingCopy=false){
-  let url;
+async function decode(file,demo=false,workingCopy=false,onFallback=null){
+  let url,bitmap;
   try{
     const img=demo?file:new Image();
     if(!demo){url=URL.createObjectURL(file);img.src=url}
-    await img.decode();
+    try{await img.decode()}catch(e){
+      // A picker may already have provided a JPEG, even with a .HEIC name.
+      // Keep successful native decoding and project PNGs on their usual path.
+      if(!onFallback)throw e;
+      onFallback();
+      const {pixels,width,height}=await PhotoInput.decodeStill(file,$('stop'));
+      bitmap=await createImageBitmap(new ImageData(pixels,width,height));
+    }
+    const w=bitmap?.width??img.naturalWidth,h=bitmap?.height??img.naturalHeight;
     const source=document.createElement('canvas');
-    const factor=workingCopy?1:Math.min(1,4096/Math.max(img.naturalWidth,img.naturalHeight),Math.sqrt(12500000/(img.naturalWidth*img.naturalHeight)));
-    source.width=Math.max(1,Math.round(img.naturalWidth*factor));source.height=Math.max(1,Math.round(img.naturalHeight*factor));
+    const factor=workingCopy?1:Math.min(1,4096/Math.max(w,h),Math.sqrt(12500000/(w*h)));
+    source.width=Math.max(1,Math.round(w*factor));source.height=Math.max(1,Math.round(h*factor));
     const ctx=source.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,source.width,source.height);
-    ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,source.width,source.height);return source;
-  }finally{if(url)URL.revokeObjectURL(url)}
+    ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap||img,0,0,source.width,source.height);return source;
+  }finally{bitmap?.close();if(url)URL.revokeObjectURL(url)}
 }
 async function add(files,demo=false){
   if(busy||!files.length)return;
@@ -791,15 +799,17 @@ async function add(files,demo=false){
     $('paper').value=paper;$('orientation').selectedIndex=landscape?1:0;
   }
   dismiss();abort=false;
-  const batch=[];let failed=0,manual=0,err=false;
+  const batch=[];let failed=0,failedHeic=0,manual=0,err=false;
   try{
     for(const [index,file] of files.entries()){
       if(abort)break;
-      progress('Finding faces · '+(index+1)+' of '+files.length,files.length>1);
+      const heic=!demo&&PhotoInput.heic(file),count=' · '+(index+1)+' of '+files.length;
+      progress('Finding faces'+count,files.length>1);
       await wait();
       try{
-        if(!demo&&!/\.(jpe?g|png|webp|avif|bmp)$/i.test(file.name)&&!/^image\/(jpeg|png|webp|avif|bmp)$/.test(file.type))throw Error('Unsupported image');
-        const source=await decode(file,demo);
+        if(!demo&&!PhotoInput.supported(file))throw Error('Unsupported image');
+        const source=await decode(file,demo,false,heic?()=>progress('Opening HEIC on this device'+count,true):null);
+        if(heic&&!abort)progress('Finding faces'+count,files.length>1);
         let faces=[];
         try{faces=await findPortraits(source)}catch(e){err=true;console.error(e)}
         const picked=PrintFraming.targets(faces,startLook);
@@ -808,13 +818,18 @@ async function add(files,demo=false){
           const p={source,face,faces,mode,orientation:null,qty:1,demo,skipped:false,sampleIndex:demo?index:null,name:demo?'Sample · '+sampleNames[index]:file.name};
           initial(p);batch.push(p);
         }
-      }catch(e){failed++;console.warn('Unable to decode image',e.name)}
+      }catch(e){
+        if(abort&&e.name==='AbortError')break;
+        if(heic)failedHeic++;else failed++;
+        console.warn('Unable to decode image',e.name);
+      }
     }
     if(batch.length){
       if(!portraits.length)projectName='';
       pos=portraits.length;portraits.push(...batch);showEditor();view(false);scrollTo(0,0);
     }
     const messages=[];
+    if(failedHeic)messages.push(failedHeic+' HEIC/HEIF photo'+(failedHeic>1?'s':'')+' could not be opened. Export a JPEG copy from your photo library and try again.');
     if(failed)messages.push(failed+' file'+(failed>1?'s':'')+' could not be opened. Try JPG, PNG or WebP.');
     if(manual)messages.push(err?'Face detection unavailable. Frame the photos manually.':manual+' photo'+(manual!==1?'s':'')+' without detected faces. Use zoom and drag to frame manually.');
     if(abort)messages.push('Stopped after adding '+batch.length+' portraits.');

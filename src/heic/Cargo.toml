@@ -1,0 +1,19 @@
+[package]
+name = "pm-heic"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "decoder.rs"
+
+[dependencies]
+heifer = { version = "=1.7.0", default-features = false, features = ["heic"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+opt-level = "s"

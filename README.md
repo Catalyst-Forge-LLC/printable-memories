@@ -2,7 +2,7 @@
 
 **Tiny frames. Big memories.**
 
-Another fine free tool made by [Catalyst Forge](https://www.catalystforge.com/).
+Another fine free tool made by [Catalyst Forge](https://catalystforge.com/tools/).
 
 [Open Printable Memories](https://printablememories.app/), pick a finished size and try the sample photos. To use it without a connection, choose **Save offline app** at the bottom of the page and open the downloaded HTML in a browser.
 
@@ -114,7 +114,9 @@ The complete app, fonts, samples and face detector are embedded. The site needs 
 
 After a PDF or JPEG is ready, the print panel offers an optional link to support Catalyst Forge. The link opens Buy Me a Coffee in a separate tab. The app loads no third-party widget, shares no photos or print settings, and keeps the link off the printed sheet.
 
-JPEG, PNG and WebP are the primary inputs. Browser-supported AVIF and BMP files also work. Convert HEIC to JPEG first. Canvas decoding limits the working image to a 4,096 pixel longest side and 12.5 megapixels. Several large photos can consume substantial memory on phones. Face detection and rotation are suggestions. Profiles, extreme angles and distant faces may need manual framing. Printing cannot recover detail missing from the source.
+Add JPEG, PNG, WebP, HEIC and HEIF photos together. Browser-supported AVIF and BMP files also work. For a Live Photo, choose the still image. Motion, depth data and alternate exposures are left out. The browser tries to open the photo first. For HEIC and HEIF files it cannot open, a bundled decoder reads the primary HEVC still locally, including its display rotation. The offline app includes the same decoder. A project ZIP stores the working photo as PNG so you can reopen it without the original file.
+
+The fallback accepts files up to 64 MiB and needs WebAssembly and gzip decompression in a worker. If your browser or photo format is unsupported, export a JPEG copy from your photo library. Large photos can use substantial memory on phones. Working images are limited to a 4,096 pixel longest side and about 12.5 megapixels. Face detection and rotation are suggestions. Profiles, extreme angles and distant faces may need manual framing. Printing cannot recover detail missing from the source.
 
 Project files can contain up to 100 working photos, 128 million pixels in total and 1,000 portraits. The archive limit is 512 MiB. A device may run out of memory earlier. If necessary, save smaller projects. Only ZIPs created by Printable Memories can be opened. Extracting and repacking a ZIP changes its structure and may prevent reopening.
 
@@ -130,6 +132,7 @@ npm test
 The output path is relative to `src/`. No npm install is required.
 
 - `src/template.html`, `src/style.css`, `src/mark.svg` and `src/app.js` contain the interface and interactions. The help dialog uses `src/guide.html` and `src/guide.css`.
+- `src/photo-input.js` handles file types and runs the embedded HEIC decoder in a temporary worker. [Decoder build instructions](src/heic/README.md) cover the pinned dependency, limits and synthetic test images.
 - `src/presets.js` holds the print sizes, unit conversions, menu labels and suggested paper for each new project. Preset keys persist in project ZIPs.
 - `src/measurements.js` parses physical measurements. `src/test-sheet.js` lays out actual-size test variants, captions and calibration line on one page.
 - `src/framing.js` chooses one crop per face or photo and calculates starting positions and zoom limits. The home examples and editor use the same geometry.

@@ -44,3 +44,7 @@ A frame opening is hard to measure precisely. Could one sheet cover a few guesse
 
 A4 brought up another ambiguity. It could be the paper in the printer or the finished photo. Both choices now have their own place. With the browser set to German, the exported A4 test page used decimal commas on the half-millimeter labels. Applying and undoing a tested size restored the original cut dimensions, crop and copy count.
 
+## 2026-12-21 · Straight from a phone
+
+Could someone start with the HEIC already in their camera roll and keep the entire job offline? The file picker used to exclude those photos. Chrome opened two HEIC versions of the built-in samples with the network disabled, found four faces and reopened the edited project from its ZIP. The [local decoder](src/heic/README.md) also had to respect the rotation stored in the photo. A tiled test pattern made that easy to see. Its blue corner landed at the top left of the portrait, just where it belonged.
+
