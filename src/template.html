@@ -201,16 +201,35 @@ Light &amp; color<span id="toneState">Original</span>{{ChevronRight}}</button>
 <template id="samples"><p>These photos were generated with AI. The girl and her grandmother each appear twice. Choose a photo to review its prints, then <b>Skip</b> any you’d like to leave off the print sheet.</p><div id="sampleGallery"></div></template>
 <template id="guide">@@GUIDE@@</template>
 <template id="toneGuide">
-<div class="toneView">
+<div class="toneView" id="toneView">
 <div class="toneStage"><canvas id="tonePreview" role="img" aria-label="Photo with adjustments"></canvas></div>
 <div class="toneControls">
 <div class="segments" role="group" aria-label="Compare photo">
 <button id="before" aria-pressed="false">Original</button><button id="after" aria-pressed="true">Adjusted</button>
 </div>
 <div id="toneSliders"></div>
-<div class="row"><span>This print and its copies</span><button class="plain" id="resetTone">{{RotateCcw}} Reset color</button></div>
+<div class="row"><span id="toneSingle">This print and its copies</span>
+<button class="plain" id="pickTones" aria-controls="toneTargets" hidden>{{CopyPlus}} <span id="pickLabel">Apply to others…</span></button>
+<button class="plain" id="resetTone">{{RotateCcw}} Reset color</button></div>
 </div>
 </div>
+<section id="toneTargets" hidden>
+<div class="row"><button id="backToTone" class="plain">{{ArrowLeft}} Back to adjustments</button><span id="toneCount" role="status"></span></div>
+<p id="toneHint"></p>
+<div id="toneQuick">
+<button id="toneSame" class="viewbtn" title="Choose included prints from this photo">Same photo</button>
+<button id="toneAll" class="viewbtn">All included</button>
+<button id="toneClear" class="plain">Clear selection</button>
+</div>
+<div id="toneGrid" role="group" aria-label="Select prints for these light and color settings"></div>
+<p id="toneFootnote"></p>
+</section>
+</template>
+<template id="toneTarget">
+<label class="toneTarget">
+<input type="checkbox"><canvas aria-hidden="true"></canvas>
+<strong></strong><span></span>
+</label>
 </template>
 <template id="toneSlider">
 <div class="slider"><label></label>

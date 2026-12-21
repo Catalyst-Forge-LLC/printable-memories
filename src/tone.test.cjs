@@ -3,6 +3,38 @@ const assert=require('node:assert/strict');
 test.before(async()=>{await import('./tone.js')});
 
 const neutral={brightness:0,contrast:0,saturation:0,warmth:0};
+test('Batch correction replaces each selected tone independently and undo preserves later crop edits',()=>{
+  const source={},prior={...neutral,contrast:21},draft={...neutral,warmth:-9,brightness:7};
+  const a={source,qty:3,skipped:false,tone:prior},b={source,qty:1},c={source:{},skipped:true};
+  const transaction=PhotoTone.apply([a,b,c],draft);
+  assert.equal(transaction.changed.size,3);
+  for(const p of [a,b,c])assert.deepEqual(p.tone,draft);
+  assert.notEqual(a.tone,b.tone);
+  assert.notEqual(b.tone,c.tone);
+  assert.notEqual(a.tone,draft);
+  assert.equal(c.skipped,true);
+  assert.equal(a.qty,3);
+  a.qty=4;b.skipped=true;c.a=22;
+  transaction.undo();
+  assert.deepEqual(a,{source,tone:prior,qty:4,skipped:false});
+  assert.deepEqual(b,{source,qty:1,skipped:true});
+  assert.deepEqual(c,{source:{},skipped:true,a:22});
+});
+
+test('A neutral draft clears selected edits and only changed prints take part in undo',()=>{
+  const old={...neutral,saturation:-8},other={...neutral,contrast:7};
+  const a={tone:old},b={},untouched={tone:other};
+  const change=PhotoTone.apply([a,b],neutral);
+  assert.equal(change.changed.size,1);
+  assert.ok(change.changed.has(a));
+  assert.deepEqual(a,{});
+  b.tone=other;
+  change.undo();
+  assert.deepEqual(a.tone,old);
+  assert.deepEqual(b.tone,other);
+  assert.deepEqual(untouched.tone,other);
+  assert.equal(PhotoTone.apply([a],old).changed.size,0);
+});
 function pixel(delta,r,g=r,b=r){
   const bytes=new Uint8ClampedArray([r,g,b,181]);
   PhotoTone.transform({...neutral,...delta})(bytes);

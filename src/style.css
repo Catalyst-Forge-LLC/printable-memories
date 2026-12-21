@@ -423,3 +423,47 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:36vh;o
   .toneControls .segments button{padding:7px}
   #dialog:has(.toneView) .dialogbuttons button{min-height:36px;flex:none}
 }
+#pickTones{gap:6px}
+#dialog[open]:has(#toneTargets:not([hidden])){
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;
+}
+#dialog:has(#toneTargets:not([hidden])) #body{padding:4px 0 14px;overflow:auto}
+#toneTargets{display:flex;flex-direction:column;max-height:100%;gap:11px;font-size:14px}
+#toneTargets .row,#toneQuick{flex-wrap:wrap;column-gap:9px}
+#toneCount,#toneFootnote{font-size:13px;color:var(--mute)}
+#toneCount{font-weight:600;color:var(--pine)}
+#toneQuick{display:flex;align-items:center;row-gap:3px}
+#toneQuick .viewbtn{color:var(--pine);min-height:37px}
+#toneClear{margin-left:auto}
+#toneGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));max-height:52svh;min-height:120px;overflow:auto;overscroll-behavior:contain;gap:10px;padding:4px}
+.toneTarget{position:relative;padding:9px 5px 7px;display:flex;align-items:center;justify-content:center;gap:2px;cursor:pointer;text-align:center;background:#f6f6f1;border:1px solid var(--edge);border-radius:12px}
+.toneTarget:has(input:checked){border-color:var(--pine);box-shadow:inset 0 0 0 1px var(--pine);background:var(--mint)}
+.toneTarget:has(input:focus-visible){outline:3px solid #bf813c;outline-offset:1px}
+.toneTarget:has(input:disabled){cursor:default}
+.toneTarget input{position:absolute;z-index:1;right:7px;top:7px;margin:0;width:19px;height:19px;min-height:0;accent-color:var(--pine);cursor:inherit;box-shadow:0 0 0 2px var(--paper);border-radius:3px}
+.toneTarget canvas{width:100%;height:clamp(80px,15svh,138px);margin:6px 0;filter:drop-shadow(0 1px 2px #34453125)}
+.toneTarget strong{font-size:13px;color:var(--ink)}
+.toneTarget span{font-size:11px;min-height:16px;color:var(--mute)}
+@media(max-width:720px){
+  #toneTargets{gap:7px;font-size:13px}
+  #toneGrid{grid-template-columns:repeat(auto-fit,minmax(99px,1fr));gap:7px}
+  #toneQuick{column-gap:6px}
+  #toneQuick button{font-size:12px}
+  #toneQuick .viewbtn{padding:7px}
+  #toneCount,#toneFootnote{font-size:12px}
+  #dialog:has(.toneView) .dialogbuttons button{padding-inline:12px}
+}
+@media(max-width:380px){
+  #toneClear{margin-left:0}
+  #toneQuick .viewbtn{font-size:11.5px;padding:6px}
+  #toneQuick{column-gap:5px}
+  #pickTones .ico,#resetTone .ico{display:none}
+}
+@media(max-height:510px) and (min-width:540px){
+  #toneTargets{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:12px}
+  #toneGrid,#toneFootnote{grid-column:1/-1}
+  #toneGrid{max-height:46svh;min-height:80px}
+  #toneQuick{grid-column:2;grid-row:1}
+  #toneHint{grid-column:1/-1}
+  #toneQuick button,#toneCount,#toneFootnote{font-size:12px}
+}

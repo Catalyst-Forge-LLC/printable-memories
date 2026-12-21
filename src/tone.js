@@ -5,6 +5,27 @@ globalThis.PhotoTone = (() => {
   const limit=50;
   const active=tone=>!!tone && keys.some(key=>tone[key]!==0);
 
+  // Each print keeps an independent copy. Undo only the color channels so
+  // zoom, framing, inclusion and copy counts can change after the batch.
+  function apply(prints,draft){
+    const previous=new Map();
+    for(const p of prints){
+      if(keys.every(k=>(p.tone?.[k]??0)===draft[k]))continue;
+      previous.set(p,p.tone);
+      if(active(draft))p.tone={...draft};
+      else delete p.tone;
+    }
+    return {
+      changed:new Set(previous.keys()),
+      undo(){
+        for(const [p,tone] of previous){
+          if(tone)p.tone=tone;
+          else delete p.tone;
+        }
+      }
+    };
+  }
+
   // Smooth curves with fixed endpoints keep black and white intact, even
   // when raising the midtones of a backlit portrait. Compute once per crop.
   function transform({brightness,contrast,saturation,warmth}){
@@ -62,5 +83,5 @@ globalThis.PhotoTone = (() => {
       ctx.drawImage(canvas,-w/2,-h/2,w,h);
     }finally{canvas.width=canvas.height=0}
   }
-  return {keys,limit,active,transform,draw};
+  return {keys,limit,active,apply,transform,draw};
 })();

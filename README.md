@@ -36,6 +36,10 @@ The framing menu above the editor changes just the selected print. Switching one
 
 Open **Light & color** under **Adjust photo**. Start with a small increase in brightness for a dark face. Use contrast for the difference between light and dark, saturation for color intensity and warmth for a cooler or warmer cast. Switch between **Original** and **Adjusted** to compare the same crop. **Apply** saves the adjustments for that print and its copies. **Cancel** discards the changes in the dialog. To remove earlier edits, choose **Reset color** and **Apply**. The crop and other portraits from the same photo stay intact.
 
+To reuse a correction, open **Light & color** on the print you like and choose **Apply to others…**. Select individual thumbnails to preview the change, use **Same photo** for the other crops of that picture, or **All included** for the entire print batch. Both shortcuts leave skipped prints out. You may select them individually without changing their skipped status. The current print stays selected. Use **Back to adjustments** to fine-tune the settings before applying.
+
+**Apply** replaces all four color settings on each selected print and its copies. Applying zero settings clears the selected color edits. Choose **Undo** to restore each print’s previous settings. Prints remain independently editable, with their framing, orientation and copy counts intact.
+
 **White border** under **Print size** starts at None. Set a width for every print, measured inward from the visible opening. A 2 × 3 inch wallet with a 1/8 inch border has a 1.75 × 2.75 inch picture area. The cut stays 2 × 3 inches. The rim allowance still goes outside the opening. If the chosen framing leaves white space, that space is in addition to the border.
 
 The editor warns when a crop supplies fewer than 150 working pixels per printed inch. This is a rough guide. Try zooming out or choosing a higher-resolution photo. You can still print.

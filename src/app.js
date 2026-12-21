@@ -557,18 +557,119 @@ on('again',()=>dialog('Start over?','This clears the photos and frame settings f
   showEditor();scrollTo(0,0);
 }));
 on('reset',()=>{initial(selected());updateFrame()});
-// A temporary copy keeps comparison, Cancel and Escape independent of the
-// current crop. Only Apply changes the portrait and the next print.
+function applyTones(targets,draft){
+  const {changed,undo}=PhotoTone.apply(targets,draft);
+  if(!changed.size){
+    if(targets.size>1)notice('These prints already match.');
+    return;
+  }
+  dismiss();
+  function refresh(){
+    // On the print tab the shared Undo handler replans the sheet instead.
+    if($('editor').hidden)return;
+    portraits.forEach((q,i)=>{
+      if(q!==selected()&&changed.has(q))renderPortrait($('thumbs').children[i].querySelector('canvas'),q);
+    });
+    updateFrame();
+  }
+  refresh();
+  if(targets.size>1){
+    const count=changed.size;
+    notice('Updated color on '+count+(count===1?' print.':' prints.'),()=>{undo();refresh()});
+  }
+}
+
+// This is a second view in the adjustment dialog. Choosing prints previews
+// the same draft on them without changing the underlying photos.
+function tonePicker(current,draft,targets){
+  if(portraits.length<2)return;
+  $('toneSingle').hidden=true;$('pickTones').hidden=false;
+  const grid=$('toneGrid'),cards=new Map();
+  const others=portraits.filter(q=>q!==current&&!q.skipped);
+  const siblings=others.filter(q=>q.source===current.source);
+  $('toneSame').hidden=!siblings.length;
+  $('toneAll').hidden=!others.length;
+  function update(){
+    const n=targets.size-1;
+    updateText('pickLabel',n?n+' other'+(n===1?'':'s')+' selected':'Apply to others…');
+    updateText('toneCount',targets.size+' selected');
+    updateText('ok',n?'Apply to '+targets.size+' prints':'Apply');
+    $('toneClear').disabled=!n;
+    const edited=[...targets].filter(q=>q!==current&&PhotoTone.active(q.tone)&&
+      PhotoTone.keys.some(k=>q.tone[k]!==draft[k])).length;
+    updateText('toneFootnote',edited?'Replaces existing color edits on '+edited+
+      (edited===1?' other print.':' other prints.'):'Framing and orientation stay the same.');
+  }
+  function drawCard(card){
+    const q=cards.get(card);
+    renderPortrait(card.querySelector('canvas'),targets.has(q)?{...q,tone:draft}:q);
+  }
+  // Bound preview memory for large projects. Offscreen canvases release
+  // their pixel storage and are drawn again when scrolled into view.
+  const visible=new Set();
+  const sizes=new ResizeObserver(entries=>{
+    for(const entry of entries)if(visible.has(entry.target))drawCard(entry.target);
+  });
+  const observer=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(isIntersecting){visible.add(target);sizes.observe(target)}
+      else{sizes.unobserve(target);visible.delete(target);target.querySelector('canvas').width=0}
+    }
+  },{root:grid,rootMargin:'150px'});
+  function addCards(){
+    portraits.forEach((q,i)=>{
+      const card=$('toneTarget').content.firstElementChild.cloneNode(true);
+      const check=card.querySelector('input');
+      card.title=q.name;
+      card.querySelector('strong').textContent='Print '+(i+1)+(q.qty>1?' ×'+q.qty:'');
+      const tags=[];
+      if(q===current)tags.push('Current');
+      else if(PhotoTone.active(q.tone))tags.push('Edited');
+      if(q.skipped)tags.push('Skipped');
+      card.querySelector('span').textContent=tags.join(' · ');
+      check.checked=check.disabled=q===current;
+      check.onchange=()=>{
+        if(check.checked)targets.add(q);else targets.delete(q);
+        drawCard(card);update();
+      };
+      cards.set(card,q);grid.append(card);observer.observe(card);
+    });
+  }
+  function choose(list){
+    targets.clear();targets.add(current);
+    for(const q of list)targets.add(q);
+    for(const [card,q] of cards)card.querySelector('input').checked=targets.has(q);
+    for(const card of visible)drawCard(card);
+    update();
+  }
+  on('toneClear',()=>choose([]));on('toneAll',()=>choose(others));on('toneSame',()=>choose(siblings));
+  function switchView(picking){
+    $('toneView').hidden=picking;$('toneTargets').hidden=!picking;
+    updateText('dlgTitle',picking?'Apply to prints':'Light & color');
+    if(picking){
+      updateText('toneHint',PhotoTone.active(draft)?
+        'Select other prints to preview these settings. Each print includes all its copies.':
+        'Your sliders are at zero. Select other prints to reset their light and color too.');
+      if(!cards.size)addCards();
+      for(const card of visible)drawCard(card);
+      update();
+    }
+    $('dialog').scrollTop=0;
+    $(picking?'backToTone':'pickTones').focus({preventScroll:true});
+  }
+  on('pickTones',()=>switchView(true));on('backToTone',()=>switchView(false));
+  $('dialog').addEventListener('close',()=>{observer.disconnect();sizes.disconnect()},{once:true});
+}
+
+// Cancel and Escape discard both the draft and the temporary target selection.
 on('editTone',()=>{
   const p=selected(),keys=PhotoTone.keys;
   const draft=Object.fromEntries(keys.map(k=>[k,p.tone?.[k]??0]));
+  const targets=new Set([p]);
   const rows={};
   let original=false,pending=0;
-  dialog('Light & color',$('toneGuide'),'Apply',()=>{
-    if(PhotoTone.active(draft))p.tone={...draft};
-    else delete p.tone;
-    updateFrame();
-  });
+  dialog('Light & color',$('toneGuide'),'Apply',()=>applyTones(targets,draft));
+  tonePicker(p,draft,targets);
   const preview=$('tonePreview');
   function render(){
     pending=0;
