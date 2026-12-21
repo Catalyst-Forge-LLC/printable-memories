@@ -3,7 +3,22 @@
 globalThis.PrintSizes=(()=>{
   'use strict';
   const unitSize={mm:1,cm:10,in:25.4};
-  const papers={'4':[101.6,152.4],'5':[127,177.8],'10':[100,150],'8':[203.2,254],us:[215.9,279.4],a4:[210,297],a5:[148,210]};
+  const papers={
+    '4':[101.6,152.4],'5':[127,177.8],'8':[203.2,254],us:[215.9,279.4],
+    '9':[90,130],'10':[100,150],'13':[130,180],'15':[150,200],
+    a6:[105,148],a5:[148,210],a4:[210,297],a3:[297,420],
+    jisb5:[182,257],jpL:[89,127],jp2L:[127,178]
+  };
+  const metricPaper=key=>!['4','5','8','us'].includes(key);
+
+  // Localize only the decimal mark. Keep Latin digits and full input
+  // precision, with no grouping characters that could be read as decimals.
+  let decimal='.';
+  try{
+    const fmt=new Intl.NumberFormat(globalThis.navigator?.language,{numberingSystem:'latn',useGrouping:false});
+    if(fmt.formatToParts(1.5).some(p=>p.type==='decimal'&&p.value===','))decimal=',';
+  }catch{/* Keep dot notation in browsers without locale data. */}
+  const number=n=>String(n).replace('.',decimal);
   const presets=new Map();
   function group(title,shape,unit,name,rows){
     for(const [key,w,h=w,rim=0,label=name] of rows){
@@ -42,28 +57,37 @@ globalThis.PrintSizes=(()=>{
   group('Photo prints','rect','cm','Photo',[
     ['photo9',9,13],['photo10',10,15],['photo13',13,18],['photo15',15,20]
   ]);
+  group('ISO prints','rect','mm','',[
+    ['isoA6',105,148,0,'A6'],['isoA5',148,210,0,'A5'],['isoA4',210,297,0,'A4']
+  ]);
+  group('Japanese photo prints','rect','mm','',[
+    ['photoL',89,127,0,'L'],['photo2L',127,178,0,'2L']
+  ]);
 
   // Fractional inches in the frame menu match a ruler. Numeric controls
   // always receive the exact decimal measurement.
   const fractions=['','⅛','¼','⅜','½','⅝','¾','⅞'];
   function inches(n){
     const i=Math.trunc(n),f=fractions[(n-i)*8];
-    return f?(i||'')+f:String(n);
+    return f?(i||'')+f:number(n);
   }
   function label(p,landscape=false){
-    const fmt=p.unit==='in'&&p.shape!=='rect'?inches:String;
+    const fmt=p.unit==='in'&&p.shape!=='rect'?inches:number;
     const [w,h]=landscape?[p.h,p.w]:[p.w,p.h];
     const size=p.shape==='circle'?fmt(w):fmt(w)+' × '+fmt(h);
     return p.name+' · '+size+' '+p.unit;
   }
   function paperFor(key,w,h,margin){
-    // Prefer metric stock for the metric prints. A 10 × 15 cm picture
-    // needs a larger sheet than 10 × 15 cm once cutting margins are included.
-    const order=presets.get(key)?.unit==='cm'?['10','4','5','a5','8','a4','us']:['4','10','5','8','a5','us','a4'];
+    // Keep finished sizes distinct from stock. A3 is the last resort for
+    // large custom prints, and the next paper size for a full A4 cutout.
+    let order=['4','10','5','8','a5','us','a4','a3'];
+    if(presets.get(key)?.unit==='cm')order=['9','10','13','15','a5','a4','a3'];
+    else if(key==='isoA4'||key==='isoA5'||key==='isoA6')order=['a6','a5','a4','a3'];
+    else if(key==='photoL'||key==='photo2L')order=['jpL','jp2L','a5','jisb5','a4','a3'];
     const short=Math.min(w,h)+2*margin,long=Math.max(w,h)+2*margin;
     const paper=order.find(k=>short<=papers[k][0]&&long<=papers[k][1])||'4';
     const wallet=(key==='wallet'||key==='wallet2')&&w<h;
     return {paper,landscape:long>papers[paper][0]?w>h:wallet};
   }
-  return {unitSize,papers,presets,label,paperFor};
+  return {unitSize,papers,presets,label,paperFor,metricPaper,number};
 })();

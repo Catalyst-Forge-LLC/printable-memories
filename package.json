@@ -8,7 +8,7 @@
   "repository": "github:Catalyst-Forge-LLC/printable-memories",
   "scripts": {
     "build": "node src/build.cjs ../dist/index.html",
-    "test": "node --test src/download-names.test.cjs src/framing.test.cjs src/layout.test.cjs src/presets.test.cjs src/project-zip.test.cjs src/project.test.cjs src/tone.test.cjs",
+    "test": "node --test src/download-names.test.cjs src/framing.test.cjs src/layout.test.cjs src/measurements.test.cjs src/presets.test.cjs src/project-zip.test.cjs src/project.test.cjs src/test-sheet.test.cjs src/tone.test.cjs",
     "ship:check": "npm test && npm run build && npx --yes cf@1.2.0 deploy dist --dry-run",
     "ship": "npm run ship:check && npx --yes cf@1.2.0 deploy --prebuilt"
   }

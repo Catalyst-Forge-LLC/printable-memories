@@ -4,12 +4,13 @@
   // Avoid a fractional extra row when a rasterizer rounds the page bounds up.
   const pt = mm => Number((mm * 72 / 25.4).toFixed(8));
   const cutWidth = 0.10;
-  const scaleLabel = '1 inch / 25.4 mm';
+  const rulerLabel = metric => metric ? '20 mm / 2 cm' : '1 inch / 25.4 mm';
   const labelPoints = 6.6;
   const barWidth = 0.16;
 
-  function ruler({ x, y }) {
-    const left = x - 12.7, right = x + 12.7;
+  function ruler({ x, y }, metric) {
+    const half=metric?10:12.7;
+    const left = x - half, right = x + half;
     return [
       [left, y + 1.4, right, y + 1.4],
       [left, y + 0.3, left, y + 2.5],
@@ -56,6 +57,12 @@
       ctx.translate(slot.x, slot.y);
       drawPhoto(ctx, options, items[first + index], true, slot.w ? slot : options);
       ctx.restore();
+      if(slot.label){
+        ctx.fillStyle='#303c36';
+        ctx.font='2.6px Arial, sans-serif';
+        ctx.textAlign='center';ctx.textBaseline='alphabetic';
+        ctx.fillText(slot.label,slot.x,slot.labelY,30);
+      }
       progress?.(index + 1, page.slots.length);
     });
     if (page.bar) {
@@ -63,7 +70,7 @@
       ctx.lineWidth = barWidth;
       ctx.lineCap = 'butt';
       ctx.beginPath();
-      for (const [x, y, x2, y2] of ruler(page.bar)) {
+      for (const [x, y, x2, y2] of ruler(page.bar, options.metric)) {
         ctx.moveTo(x, y);
         ctx.lineTo(x2, y2);
       }
@@ -71,7 +78,7 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
       ctx.font = (labelPoints * 25.4 / 72) + 'px Arial, sans-serif';
-      ctx.fillText(scaleLabel, page.bar.x, page.bar.y - 0.8);
+      ctx.fillText(rulerLabel(options.metric), page.bar.x, page.bar.y - 0.8);
     }
     ctx.restore();
   }
@@ -177,11 +184,17 @@
           page.pushOperators(lib.popGraphicsState(), lib.pushGraphicsState(),
             lib.setLineWidth(pt(cutWidth)), lib.setStrokingColor(edge), ...path,
             lib.stroke(), lib.popGraphicsState());
+          if(slot.label){
+            const size=Math.min(pt(2.6),pt(30)/font.widthOfTextAtSize(slot.label,1));
+            page.drawText(slot.label,{font,size,color:ink,
+              x:x-font.widthOfTextAtSize(slot.label,size)/2,y:pt(ph-slot.labelY)});
+          }
           index++;
           progress?.(index, items.length);
         }
         if (sheet.bar) {
-          for (const [x, y, x2, y2] of ruler(sheet.bar)) {
+          const scaleLabel=rulerLabel(options.metric);
+          for (const [x, y, x2, y2] of ruler(sheet.bar,options.metric)) {
             page.drawLine({ start: { x: pt(x), y: pt(ph - y) },
               end: { x: pt(x2), y: pt(ph - y2) }, thickness: pt(barWidth), color: ink });
           }

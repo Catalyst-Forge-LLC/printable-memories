@@ -14,7 +14,7 @@ Another fine free tool made by [Catalyst Forge](https://www.catalystforge.com/).
 2. Keep the suggested framing or choose another look. Then select **Choose photos**, drop images or **Try samples**. **Add photos** keeps earlier edits and uses the original framing choice for the new batch. **Clear samples** removes only the demo portraits once you add your own. Use **Add another crop** if the detector missed a subject.
 3. Use the arrows or thumbnails to compare portraits. **Skip** leaves a portrait and its copies off the print sheet until you select **Include**. **Remove** deletes just that portrait and offers **Undo**. Drag to position, use the sliders, or tap − and + for one percentage point of zoom or half a degree of rotation. The portrait also supports pinch, wheel, arrow keys, Shift with arrow keys for larger moves, and plus or minus. **View in frame** hides the overlap. Reset returns to the original suggested crop.
 4. Set the copies per portrait, open **Print sheet**, then choose paper, orientation and margins. To adjust a portrait, select it directly on the sheet. Save a PDF of all sheets or a JPEG of the sheet currently shown.
-5. Choose the matching paper in the print dialog. Print the PDF at **Actual Size (100%)** with fitting and automatic borderless enlargement off. Verify the one-inch scale mark when present, or measure a test cutout. Widen margins if your printer clips the edges. Cut on the outlines.
+5. Choose the matching paper in the print dialog. Print the PDF at **Actual Size (100%)** with fitting and automatic borderless enlargement off. Verify the labeled scale mark when present, or measure a test cutout. Widen margins if your printer clips the edges. Cut on the outlines.
 
 ## Find a size
 
@@ -29,8 +29,26 @@ The size menu on the opening screen and **Preset** in the editor share the same 
 | Square, inches per side | 2, 3, 4, 5, 8 |
 | Photo, inches | 3 × 4, 3½ × 5, 4 × 5, 4 × 6, 5 × 7, 6 × 8, 8 × 10 |
 | Photo, centimeters | 9 × 13, 10 × 15, 13 × 18, 15 × 20 |
+| ISO prints, millimeters | A6 (105 × 148), A5 (148 × 210), A4 (210 × 297) |
+| Japanese prints, millimeters | L (89 × 127), 2L (127 × 178) |
 
 Measure the actual opening of your frame. The size menu uses fractions for inch ovals and circles, while the editable fields use decimal values. For example, ¾ × 1 inch is 0.75 × 1 inch or 19.05 × 25.4 mm. Use **Custom** if the dimensions you need are different. The paper needs room for the cutout and margins, so a 10 × 15 cm print starts on a larger sheet.
+
+## Paper and international measurements
+
+**Print size** is the finished photo. **Print sheet → Paper size** is the stock in the printer. For wallet prints on A4, choose Wallet first and A4 as the paper. For a full A4 cutout, choose A4 first and use A3 paper so the margins fit. Sheets never shrink the cutouts.
+
+Paper options include A3 through A6, JIS B5 (182 × 257 mm), L and 2L, 9 × 13 through 15 × 20 cm photo paper, 4 × 6, 5 × 7 and 8 × 10 inch paper and US Letter. Match the actual paper dimensions. For example, 10 × 15 cm and 4 × 6 inches differ slightly. The app suggests a fitting sheet for new projects. Existing ZIPs keep their saved paper and margins.
+
+Custom fields accept either a decimal point or comma. Enter 12.5 or 12,5 without thousands separators. The displayed decimal mark follows the browser language when supported. The print guide and sheet use a 20 mm check line on metric paper and a 1-inch line on inch paper when space permits.
+
+## Try a frame before printing a batch
+
+1. In **Print sheet**, select **Test fit**. Pick one included print and a step of 0.5, 1 or 2 mm.
+2. Print the test PDF at 100%. Check the 20 mm scale line. Three to five samples fit on one sheet, with a star beside your original size. Each step changes the total width and height once. The labels include any extra material behind the rim.
+3. Cut out the samples. If another size fits better, select that sample in the preview or choose **Use a tested size**. Confirm to resize all prints. **Undo** restores the prior size. To keep the original, return to **All prints**.
+
+The test uses temporary copies and keeps the photo proportional. Changing paper or margins still updates the print settings. Project ZIPs save the project and any confirmed changes. Test variants only appear in the test PDF or JPEG.
 
 ## Pick a starting crop
 
@@ -113,6 +131,7 @@ The output path is relative to `src/`. No npm install is required.
 
 - `src/template.html`, `src/style.css`, `src/mark.svg` and `src/app.js` contain the interface and interactions. The help dialog uses `src/guide.html` and `src/guide.css`.
 - `src/presets.js` holds the print sizes, unit conversions, menu labels and suggested paper for each new project. Preset keys persist in project ZIPs.
+- `src/measurements.js` parses physical measurements. `src/test-sheet.js` lays out actual-size test variants, captions and calibration line on one page.
 - `src/framing.js` chooses one crop per face or photo and calculates starting positions and zoom limits. The home examples and editor use the same geometry.
 - `src/project.js` stores a versioned `project.json` and one `photos/N.png` for each working image. `src/project-zip.js` writes standard uncompressed ZIP entries and checks entry names, bounds, headers and CRCs before opening a project. The browser never extracts files to disk.
 - `src/face/detector.js` is a standalone JavaScript implementation with the embedded YuNet March 2023 model. Its original model URL, hash and notice are included. The model is a local face detector. It does not identify individuals.

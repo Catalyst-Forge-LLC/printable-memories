@@ -38,3 +38,9 @@ The next wallet sheet raised two questions at once. Could the app leave less emp
 
 Light and color adjustments also needed to stop at the edge of the picture. A test sheet paired an unchanged wallet with a color-adjusted one turned sideways. In both the PDF and JPEG, the white band on each side measured within two pixels of the requested eighth of an inch at 635 pixels per inch. The [color controls](src/tone.js) leave the working photo intact, so another crop can keep its own settings.
 
+## 2026-12-21 · Trying a size before committing to it
+
+A frame opening is hard to measure precisely. Could one sheet cover a few guesses while leaving a whole batch of portraits alone? A [test-fit layout](src/test-sheet.js) puts the same crop at several labeled sizes beside a 20 mm scale. In the first 4 × 6 inch PDF, the five outlines measured 31 × 38 through 35 × 42 mm. The original 33 × 40 mm cut was in the middle.
+
+A4 brought up another ambiguity. It could be the paper in the printer or the finished photo. Both choices now have their own place. With the browser set to German, the exported A4 test page used decimal commas on the half-millimeter labels. Applying and undoing a tested size restored the original cut dimensions, crop and copy count.
+

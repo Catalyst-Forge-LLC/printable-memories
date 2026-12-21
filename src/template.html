@@ -41,7 +41,7 @@
 <div id="customBox" hidden>
 <div class="sizeLine"><select id="startShape" aria-label="Shape"><option value="rect">Rectangle</option><option value="oval">Oval</option><option value="circle">Circle</option></select>
 <select id="startUnit" aria-label="Unit"><option>mm</option><option>cm</option><option>in</option></select></div>
-<div class="dims"><label><span id="wText">Width</span><input id="wVal" type="number" inputmode="decimal" step="any"></label><label id="hField"><span id="hText">Height</span><input id="hVal" type="number" inputmode="decimal" step="any"></label><label><span id="rText">Extra per edge</span><input id="rVal" type="number" inputmode="decimal" step="any"></label></div>
+<div class="dims"><label><span id="wText">Width</span><input id="wVal" type="text" inputmode="decimal"></label><label id="hField"><span id="hText">Height</span><input id="hVal" type="text" inputmode="decimal"></label><label><span id="rText">Extra per edge</span><input id="rVal" type="text" inputmode="decimal"></label></div>
 </div>
 <p id="cutHint" aria-live="polite" hidden></p>
 <div class="heading"><h2>Framing</h2><span>Adjust each print later</span></div>
@@ -130,9 +130,9 @@
 <button data-shape="rect" aria-pressed="false"><b class="rect"></b>Rectangle</button>
 </div>
 <div class="dims">
-<label><span id="wl">Opening width (mm)</span><input type="number" id="ow" inputmode="decimal" step="any"></label>
-<label id="hl"><span id="heightLabel">Opening height (mm)</span><input type="number" id="oh" inputmode="decimal" step="any"></label>
-<label><span id="rimLabel">Extra per edge (mm)</span><input type="number" id="rim" inputmode="decimal" step="any"></label>
+<label><span id="wl">Opening width (mm)</span><input type="text" id="ow" inputmode="decimal"></label>
+<label id="hl"><span id="heightLabel">Opening height (mm)</span><input type="text" id="oh" inputmode="decimal"></label>
+<label><span id="rimLabel">Extra per edge (mm)</span><input type="text" id="rim" inputmode="decimal"></label>
 </div>
 <label class="presetRow" id="borderRow">White border<select id="border" title="Inside the opening on all prints. Cut size stays the same."></select></label>
 <div class="row cut"><span>{{Scissors}} Cut size <button class="icon" id="cuthelp" title="How do I measure?" aria-label="How do I measure?">{{CircleHelp}}</button></span><strong id="cut"></strong></div>
@@ -174,10 +174,27 @@ Light &amp; color<span id="toneState">Original</span>{{ChevronRight}}</button>
 </div>
 <div class="side">
 <div class="row"><h2>Print settings</h2><button id="back" class="plain">{{ArrowLeft}} Edit</button></div>
-<label>Paper size<select id="paper"><option value="4">4 × 6 in · Photo</option><option value="5">5 × 7 in · Photo</option><option value="10">10 × 15 cm · Photo</option><option value="8">8 × 10 in · Photo</option><option value="us">US Letter · 8.5 × 11 in</option><option value="a4">A4 · 210 × 297 mm</option><option value="a5">A5 · 148 × 210 mm</option></select></label>
-<div class="dims"><label>Paper orientation<select id="orientation"><option>Portrait</option><option>Landscape</option></select></label><label>Margins<select id="margin"><option value="4">4 mm</option><option value="6.35">¼ inch</option><option value="12.7">½ inch</option><option value="15">15 mm</option></select></label></div>
+<div id="sheetModes" class="segments" role="group" aria-label="Sheet type">
+<button id="allPrints" aria-pressed="true">{{Printer}} All prints</button>
+<button id="testFit" aria-pressed="false">{{Ruler}} Test fit</button>
+</div>
+<div id="fitOptions" hidden>
+<div class="dims">
+<label>Test print<select id="fitPhoto"></select></label>
+<label>Size step<select id="fitStep"><option value="0.5">0.5 mm</option><option value="1" selected>1 mm</option><option value="2">2 mm</option></select></label>
+</div>
+<p id="fitExplain">Try several cut sizes for one photo. Each step changes both dimensions. * marks your current size.</p>
+</div>
+<label>Paper size<select id="paper">
+<optgroup label="Inches"><option value="4">4 × 6 in · Photo</option><option value="5">5 × 7 in · Photo</option><option value="8">8 × 10 in · Photo</option><option value="us">US Letter · 8.5 × 11 in</option></optgroup>
+<optgroup label="ISO paper"><option value="a6">A6 · 105 × 148 mm</option><option value="a5">A5 · 148 × 210 mm</option><option value="a4">A4 · 210 × 297 mm</option><option value="a3">A3 · 297 × 420 mm</option></optgroup>
+<optgroup label="Metric photo paper"><option value="9">9 × 13 cm · Photo</option><option value="10">10 × 15 cm · Photo</option><option value="13">13 × 18 cm · Photo</option><option value="15">15 × 20 cm · Photo</option></optgroup>
+<optgroup label="Japanese sizes"><option value="jpL">L · 89 × 127 mm</option><option value="jp2L">2L · 127 × 178 mm</option><option value="jisb5">JIS B5 · 182 × 257 mm</option></optgroup>
+</select></label>
+<div class="dims"><label>Paper orientation<select id="orientation"><option>Portrait</option><option>Landscape</option></select></label><label>Margins<select id="margin"><option value="4">4 mm</option><option value="5">5 mm</option><option value="6.35">¼ inch</option><option value="10">10 mm</option><option value="12.7">½ inch</option><option value="15">15 mm</option></select></label></div>
 <button class="plain" id="fitTip" hidden></button>
 <div class="row cut"><span>{{Scissors}} Cut size</span><strong id="cut2"></strong></div>
+<select id="useFit" aria-label="Use a tested size for the project" hidden></select>
 <div id="instructions">
 <b id="printStatus" role="status">Print at Actual Size (100%)</b>
 <p id="turnNote" hidden>Some prints are sideways to fit the paper. Turn them upright after cutting.</p>

@@ -3,17 +3,42 @@
 const $=id=>document.getElementById(id), on=(id,fn)=>$(id).addEventListener('click',fn);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), wait=()=>new Promise(resolve=>setTimeout(resolve,20));
 const rad=angle=>angle*Math.PI/180, norm=a=>((a+540)%360)-180;
-const {unitSize,papers,presets}=PrintSizes;
+const {unitSize,papers,presets,number}=PrintSizes;
 let unit='in',shape='rect',ow=50.8,oh=76.2,rim=0,portraits=[],pos=0,pageIndex=0,inFrame=false,busy=false,abort=false;
-let sheetOpts=null,restore=null,timer,viewScale=1;
+let sheetOpts=null,restore=null,timer,viewScale=1,testing=false;
 let projectName='';
 let border=0,autoOrient=true;
 const selected=()=>portraits[pos],fmt=n=>Number((n/unitSize[unit]).toFixed(unit==='in'?5:3));
+const measure=n=>number(fmt(n));
+const readSize=(key,prev)=>Measurements.read($(key).value,prev,unitSize[unit],fmt(prev));
+function sizeField(input,n,extra){
+  input.value=measure(n);
+  input.dataset.min=fmt(extra?0:2);
+  input.dataset.max=fmt(extra?40:500);
+  input.setCustomValidity('');
+}
+function sizeError(input){
+  const n=Measurements.parse(input.value),{min,max}=input.dataset;
+  return n>=Number(min)&&n<=Number(max)?'':
+    'Enter a value between '+number(min)+' and '+number(max)+' '+unit+'.';
+}
+for(const input of document.querySelectorAll('input[inputmode=decimal]')){
+  input.oninput=()=>input.setCustomValidity('');
+  input.addEventListener('keydown',e=>{
+    if(!['ArrowUp','ArrowDown'].includes(e.key)||sizeError(input))return;
+    e.preventDefault();
+    const n=Measurements.parse(input.value)+(e.key==='ArrowUp'?1:-1);
+    input.value=number(clamp(Number(n.toFixed(5)),Number(input.dataset.min),Number(input.dataset.max)));
+    input.setCustomValidity('');input.dispatchEvent(new Event('change'));
+  });
+}
+$('fitStep').options[0].text=number(.5)+' mm';
+$('paper').querySelector('[value=us]').text='US Letter · '+number(8.5)+' × 11 in';
 function dimensions(p){
   const {ow,oh}=frame(p);
   return {w:ow+2*rim,h:(shape==='circle'?ow:oh)+2*rim,shape};
 }
-const label=(w,h)=>fmt(w)+' × '+fmt(h)+' '+unit;
+const label=(w,h)=>measure(w)+' × '+measure(h)+' '+unit;
 const updateText=(id,txt)=>{$(id).textContent=txt};
 const pressed=(el,value)=>el.setAttribute('aria-pressed',String(value));
 $('cameo').src=$('example').src;
@@ -77,6 +102,7 @@ const {onePerPhoto,zoomLimit}=PrintFraming;
 const inset=f=>border?{...f,ow:f.ow-2*border,oh:f.shape==='circle'?f.ow-2*border:f.oh-2*border,rim:0}:f;
 const automatic=p=>p&&onePerPhoto(p.mode)&&(p.orientation==='auto'||(p.orientation==null&&autoOrient));
 function frame(p){
+  if(p?.fitFrame)return p.fitFrame;
   const base={shape,ow,oh,rim};
   const choice=automatic(p)?PrintFraming.suggestDirection(p,inset(base)):
     p?.orientation==='auto'?null:p?.orientation;
@@ -163,13 +189,13 @@ function category(key){
 function noteCut(){
   const d=dimensions();
   $('cutHint').hidden=!rim&&startKey!=='custom';
-  $('cutHint').textContent='Cut size '+label(d.w,d.h)+(rim?' · Includes '+fmt(rim)+' '+unit+' extra per edge.':'');
+  $('cutHint').textContent='Cut size '+label(d.w,d.h)+(rim?' · Includes '+measure(rim)+' '+unit+' extra per edge.':'');
 }
 function customFields(){
   $('startUnit').value=unit;$('startShape').value=shape;
   $('hField').hidden=shape==='circle';
   for(const [key,n,name] of [['w',ow,shape==='circle'?'Diameter':'Width'],['h',oh,'Height'],['r',rim,'Extra per edge']]){
-    const input=$(key+'Val');input.value=fmt(n);input.min=fmt(key==='r'?0:2);input.max=fmt(key==='r'?40:500);
+    const input=$(key+'Val');sizeField(input,n,key==='r');
     input.required=true;updateText(key+'Text',name+' ('+unit+')');
   }
 }
@@ -177,10 +203,11 @@ function readCustom(){
   if(startKey!=='custom')return true;
   for(const k of ['w','h','r']){
     if(k==='h'&&shape==='circle')continue;
-    if(!$(k+'Val').checkValidity()){$(k+'Val').reportValidity();return false}
+    const input=$(k+'Val');
+    input.setCustomValidity(sizeError(input));
+    if(!input.reportValidity())return false;
   }
-  const val=(k,v)=>$(k+'Val').valueAsNumber===fmt(v)?v:$(k+'Val').valueAsNumber*unitSize[unit];
-  ow=val('w',ow);if(shape!=='circle')oh=val('h',oh);rim=val('r',rim);
+  ow=readSize('wVal',ow);if(shape!=='circle')oh=readSize('hVal',oh);rim=readSize('rVal',rim);
   noteCut();showLooks();return true;
 }
 // Keep the size in both selectors consistent with the current preview.
@@ -265,7 +292,7 @@ function orientationControls(){
   // Show the opening in the same order as the selected crop. The physical
   // size remains common to the whole project.
   const opening=frame(p);
-  $('ow').value=fmt(opening.ow);$('oh').value=fmt(opening.oh);
+  $('ow').value=measure(opening.ow);$('oh').value=measure(opening.oh);
 }
 for(const b of $('directions').children)b.onclick=()=>{
   const p=selected(),choice=b.dataset.direction;
@@ -365,7 +392,7 @@ function updateFrame(){
   updateText('toneState',PhotoTone.active(p.tone)?'Edited':'Original');
   const level=p.s/minimum(p),range=zoomLimit(p);
   $('zoom').value=1000*Math.log(level)/Math.log(range);
-  $('angle').value=p.a;updateText('angleText',p.a+'°');updateText('zoomText',Math.round(level*100)+'%');
+  $('angle').value=p.a;updateText('angleText',number(p.a)+'°');updateText('zoomText',Math.round(level*100)+'%');
   $('zoom').setAttribute('aria-valuetext',$('zoomText').textContent);
   $('angle').setAttribute('aria-valuetext',$('angleText').textContent);
   $('zoomDown').disabled=level<=1+1e-9;$('zoomUp').disabled=level>=range-1e-9;
@@ -383,7 +410,7 @@ function controls(){
   updateText('rimLabel','Extra per edge'+suffix);
   for(const button of $('shapes').children)pressed(button,button.dataset.shape===shape);
   for(const [key,n] of [['ow',ow],['oh',oh],['rim',rim]]){
-    $(key).value=fmt(n);$(key).min=fmt(key==='rim'?0:2);$(key).max=fmt(key==='rim'?40:500);
+    sizeField($(key),n,key==='rim');
   }
   orientationControls();
 }
@@ -426,6 +453,8 @@ function select(index,scroll=true){
   updateFrame();
 }
 function setTab(print){
+  testing=false;
+  if(!print)$('fitPhoto').replaceChildren();
   $('rail').hidden=$('editor').hidden=print;
   $('printing').hidden=!print;pressed($('editTab'),!print);pressed($('printTab'),print);
   if(print){pageIndex=0;plan()}
@@ -442,14 +471,11 @@ function showEditor(){
 }
 function editSettings(){
   for(const key of ['ow','oh','rim']){
-    const val=$(key).valueAsNumber;
-    if(!Number.isFinite(val)||val<Number($(key).min)||val>Number($(key).max)){
-      notice('Enter a value between '+$(key).min+' and '+$(key).max+' '+unit+'.');controls();return;
-    }
+    const error=sizeError($(key));
+    if(error){notice(error);controls();return}
   }
-  const parse=(key,prev)=>$(key).valueAsNumber===fmt(prev)?prev:$(key).valueAsNumber*unitSize[unit];
   const before=[ow,oh,rim],p=selected(),shown=frame(p);
-  const width=parse('ow',shown.ow),height=parse('oh',shown.oh);
+  const width=readSize('ow',shown.ow),height=readSize('oh',shown.oh);
   if(width!==shown.ow||height!==shown.oh){
     if(shown.ow!==ow){ow=height;oh=width}
     else{ow=width;oh=height}
@@ -458,7 +484,7 @@ function editSettings(){
       p.orientation=width>height?'landscape':'portrait';
     }
   }
-  rim=parse('rim',rim);
+  rim=readSize('rim',rim);
   if(ow!==before[0]||oh!==before[1]||rim!==before[2])$('preset').value='custom';
   refreshSize();
 }
@@ -475,7 +501,7 @@ function borderOptions(){
   const names=new Map([[1.5875,'1/16 in'],[3.175,'1/8 in'],[6.35,'1/4 in']]);
   const values=[...new Set([...choices,border])].filter(v=>v&&fitsBorder(v)).sort((a,b)=>a-b);
   $('borderRow').hidden=!values.length;
-  const options=values.map(v=>new Option((unit==='in'&&names.get(v))||fmt(v)+' '+unit,v));
+  const options=values.map(v=>new Option((unit==='in'&&names.get(v))||measure(v)+' '+unit,v));
   $('border').replaceChildren(new Option('None','0'),...options);
   $('border').value=String(border);
 }
@@ -911,9 +937,85 @@ window.ondragleave=()=>{if(--dragDepth<=0){dragDepth=0;$('drop').hidden=true}};
 window.ondrop=e=>{e.preventDefault();dragDepth=0;$('drop').hidden=true;if(!busy&&!$('dialog').open)importFiles([...e.dataTransfer.files])};
 window.onpaste=e=>{if(!busy&&!$('dialog').open&&e.clipboardData.files.length)importFiles([...e.clipboardData.files])};
 
+// A test page uses temporary portraits. Copies and all project settings stay
+// intact until the user explicitly chooses a new size.
+function sheetMode(test){
+  testing=test;
+  if(test){
+    const opts=[];
+    portraits.forEach((p,i)=>{
+      if(p.skipped)return;
+      const name=p.demo?p.name.replace(/^Sample · /,''):p.name;
+      const option=new Option((i+1)+' · '+name,i,false,p===selected());
+      option.title=name;opts.push(option);
+    });
+    $('fitPhoto').replaceChildren(...opts);
+  }
+  pageIndex=0;plan();
+}
+on('allPrints',()=>sheetMode(false));
+on('testFit',()=>{if(!testing)sheetMode(true)});
+$('fitStep').onchange=$('fitPhoto').onchange=()=>plan();
+function millimeters(w,h){
+  const dimension=n=>number(Number(n.toFixed(3)));
+  return dimension(w)+' × '+dimension(h)+' mm';
+}
+function planTest(pw,ph,margin){
+  const source=portraits[Number($('fitPhoto').value)];
+  if(!source||source.skipped){sheetMode(false);return}
+  const {w,h}=dimensions(source),opening=frame(source);
+  const options={pw,ph,margin,w,h,shape,step:Number($('fitStep').value),minSide:2+2*(rim+border)-.0002};
+  const pages=FitSheet.plan(options),slots=pages[0]?.slots||[];
+  const items=slots.map(slot=>{
+    const {delta}=slot;
+    const fitFrame={...opening,ow:opening.ow+delta,oh:(shape==='circle'?opening.ow:opening.oh)+delta};
+    const q={...source,fitFrame};
+    fitCrop(q);
+    slot.label=millimeters(slot.w,slot.h)+(delta===0?' *':'');
+    return q;
+  });
+  $('useFit').replaceChildren(new Option('Use a tested size…',''),...slots.map((s,i)=>new Option(s.label,i)));
+  $('useFit').hidden=!slots.length;
+  $('softSheet').hidden=!items.some(soft);
+  updateText('softSheet','Some test prints may look soft. Try zooming out or using a larger photo.');
+  updateText('cut2',millimeters(w,h)+' *');
+  updateText('nofit','These test sizes need more space. Try a larger sheet, smaller margins or a smaller frame.');
+  suggestPaper(options,pages.length,FitSheet.plan);
+  pageIndex=0;
+  sheetOpts={...options,pages,items,source,draw,metric:true,title:'Printable Memories · Test fit · Print at 100%'};
+  preview();
+}
+function chooseFit(index){
+  const slot=sheetOpts.pages[0]?.slots[index],source=sheetOpts.source;
+  if(!slot||!source)return;
+  if(!slot.delta){sheetMode(false);return}
+  const text=millimeters(slot.w,slot.h);
+  dialog('Use this cut size?','Use '+text+' for all prints? Prints can still face either way. The white border and extra per edge stay the same.','Use size',()=>{
+    const before={ow,oh,preset:$('preset').value,orientation:source.orientation};
+    const chosen=direction(source);
+    ow+=slot.delta;
+    if(shape!=='circle')oh+=slot.delta;
+    if(shape!=='circle'&&direction(source)!==chosen)source.orientation=chosen;
+    $('preset').value='custom';
+    pos=portraits.indexOf(source);switchTab(false);refreshSize();
+    notice('New cut size · '+text,()=>{
+      ({ow,oh}=before);source.orientation=before.orientation;
+      $('preset').value=before.preset;refreshSize();
+    });
+  });
+}
+$('useFit').onchange=()=>{
+  const {value}=$('useFit');$('useFit').value='';
+  if(value!=='')chooseFit(Number(value));
+};
 function plan(){
   exportStatus();
+  pressed($('testFit'),testing);pressed($('allPrints'),!testing);
+  $('fitOptions').hidden=!testing;$('useFit').hidden=true;
+  updateText('pickhint',testing?'Select a size to use it':'Select a photo to adjust');
   const [pw,ph]=$('orientation').selectedIndex?[...papers[$('paper').value]].reverse():papers[$('paper').value];
+  if(testing){planTest(pw,ph,Number($('margin').value));return}
+  updateText('nofit','These cutouts are too large for the paper. Choose a larger sheet or reduce the frame size.');
   const items=portraits.flatMap(p=>p.skipped?[]:Array(p.qty).fill(p));
   const options={...dimensions(),pw,ph,margin:Number($('margin').value),count:items.length,items,orientationOf:direction};
   const low=portraits.filter(p=>!p.skipped&&soft(p)).length;
@@ -922,28 +1024,29 @@ function plan(){
   const pages=planPrints(options);
   const {w,h}=dimensions(items[0]);
   const mixed=items.some(p=>dimensions(p).w!==w);
-  updateText('cut2',mixed?fmt(w)+' × '+fmt(h)+' and '+label(h,w):label(w,h));
+  updateText('cut2',mixed?measure(w)+' × '+measure(h)+' and '+label(h,w):label(w,h));
   suggestPaper(options,pages.length);
   pageIndex=clamp(pageIndex,0,Math.max(0,pages.length-1));
-  sheetOpts={...options,pages,draw,title:'Printable Memories · Print at 100%'};
+  sheetOpts={...options,pages,draw,metric:PrintSizes.metricPaper($('paper').value),title:'Printable Memories · Print at 100%'};
   preview();
 }
-function suggestPaper(options,total){
+function suggestPaper(options,total,planner=planPrints){
   const tip=$('fitTip'),rotation=$('orientation').selectedIndex?0:1;
   tip.hidden=true;tip.onclick=null;
   if(total===1)return;
-  const turned=planPrints({...options,pw:options.ph,ph:options.pw}).length;
+  const turned=planner({...options,pw:options.ph,ph:options.pw}).length;
   if(turned&&(!total||turned<total)){
     const saved=total-turned;
     tip.textContent='Use '+(rotation?'landscape':'portrait')+(total?' to save '+saved+' sheet'+(saved===1?'':'s'):' to fit this size');
     tip.onclick=()=>{$('orientation').selectedIndex=rotation;pageIndex=0;plan()};
   }else if(!total){
-    const {margin}=options,{w,h}=dimensions(options.items[0]);
+    const {margin}=options,{w,h}=testing?options:dimensions(options.items[0]);
     const choices=[];
     for(const option of $('paper').options){
       const [pw,ph]=papers[option.value];
-      const fits=(x,y)=>w+2*margin<=x+1e-8&&h+2*margin<=y+1e-8;
-      if(fits(pw,ph)||fits(ph,pw))choices.push({option,area:pw*ph,turn:fits(pw,ph)?0:1});
+      const fits=(x,y)=>testing?planner({...options,pw:x,ph:y}).length>0:w+2*margin<=x+1e-8&&h+2*margin<=y+1e-8;
+      const upright=fits(pw,ph);
+      if(upright||fits(ph,pw))choices.push({option,area:pw*ph,turn:upright?0:1});
     }
     if(!choices.length)return;
     const {option,turn}=choices.sort((a,b)=>a.area-b.area)[0];
@@ -959,13 +1062,14 @@ function preview(){
   $('previous').disabled=!pageIndex;$('next').disabled=pageIndex>=n-1;
   $('previous').hidden=$('next').hidden=n<2;$('pickhint').hidden=!n;
   $('pdf').disabled=$('jpg').disabled=!n;
-  updateText('page',n?'Sheet '+(pageIndex+1)+' of '+n:'No fit');
+  updateText('page',n?testing?'Test fit':'Sheet '+(pageIndex+1)+' of '+n:'No fit');
   updateText('paperlabel',$('paper').selectedOptions[0].textContent);
-  updateText('summary',items.length+' cutout'+(items.length===1?'':'s'));
+  updateText('summary',testing?items.length+' test sizes':items.length+' cutout'+(items.length===1?'':'s'));
   $('turnNote').hidden=!pages[pageIndex]?.slots.some(slot=>slot.turned);
-  updateText('measurement',n&&pages.every(page=>page.bar)?'Check the 1-inch line with a ruler.':'Measure a test cutout with a ruler.');
-  $('jpg').lastChild.textContent=n>1?' Save sheet '+(pageIndex+1)+' as JPEG':' Save sheet as JPEG';
-  $('pdf').lastChild.textContent=n>1?' Download PDF · '+n+' sheets':' Download PDF';
+  const scale=sheetOpts.metric?'20 mm':'1-inch';
+  updateText('measurement',n&&pages.every(page=>page.bar)?'Check the '+scale+' line with a ruler.':'Measure a test cutout with a ruler.');
+  $('jpg').lastChild.textContent=testing?' Save test sheet as JPEG':n>1?' Save sheet '+(pageIndex+1)+' as JPEG':' Save sheet as JPEG';
+  $('pdf').lastChild.textContent=testing?' Download test PDF':n>1?' Download PDF · '+n+' sheets':' Download PDF';
   if(!n)return;
   const stage=$('paperstage'),sc=Math.min((stage.clientWidth-30)/pw,(stage.clientHeight-22)/ph);
   if(sc<=0)return;
@@ -982,13 +1086,14 @@ function atCursor(e){
     const dx=2*(x-u)/w,dy=2*(y-v)/h;
     return (shape==='rect'?Math.max(Math.abs(dx),Math.abs(dy)):Math.hypot(dx,dy))<=1;
   });
-  if(hit<0)return -1;
+  if(hit<0||testing)return hit;
   const preceding=pages.slice(0,pageIndex).reduce((n,page)=>n+page.slots.length,0);
   return portraits.indexOf(items[preceding+hit]);
 }
 $('sheet').onpointermove=e=>{$('sheet').style.cursor=atCursor(e)<0?'default':'pointer'};
 $('sheet').onclick=e=>{
   const i=atCursor(e);
+  if(testing){if(i>=0)chooseFit(i);return}
   if(i>=0){pos=i;switchTab(false);canvas.focus({preventScroll:true})}
 };
 function exportStatus(kind){
@@ -1001,7 +1106,7 @@ async function save(kind){
   dismiss();progress('Preparing '+(kind==='jpg'?'JPEG':'PDF')+'…');await wait();
   try{
     const blob=await makePrint({...sheetOpts,kind,pageIndex,progress:(done,total)=>progress('Preparing print · '+done+' of '+total)});
-    const page=kind==='jpg'&&sheetOpts.pages.length>1?'-sheet-'+(pageIndex+1):'';
+    const page=testing?'-Test-fit':kind==='jpg'&&sheetOpts.pages.length>1?'-sheet-'+(pageIndex+1):'';
     download(blob,DownloadNames.make('Printable-Memories'+page,kind));
     exportStatus(kind);
   }catch(e){exportStatus();notice('Export failed. Try fewer copies or a smaller sheet.');console.error(e)}
