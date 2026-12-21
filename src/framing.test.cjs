@@ -75,3 +75,56 @@ test('Full photo fits every corner, including after rotation and inside a round 
     }
   }
 });
+
+test('Direction suggestions only apply to Together and Full photo on asymmetric frames',()=>{
+  for(const mode of ['close','portrait','wide']){
+    assert.equal(PrintFraming.suggestDirection({mode,source,faces},frame),null);
+  }
+  for(const mode of ['group','full']){
+    const p={mode,source,faces};
+    assert.equal(PrintFraming.suggestDirection(p,{...frame,shape:'circle'}),null);
+    assert.equal(PrintFraming.suggestDirection(p,{...frame,oh:frame.ow}),null);
+  }
+});
+
+test('Full photo compares both openings, ignores prior edits and preserves the default on ties',()=>{
+  const p=Object.freeze({mode:'full',source,faces,orientation:'portrait',a:90,s:42,x:50,y:10,edit:{}});
+  for(const shape of ['rect','oval']){
+    const f=Object.freeze({...frame,shape,rim:1});
+    const turned=PrintFraming.oriented(f,'landscape');
+    assert.equal(PrintFraming.suggestDirection(p,f),'landscape');
+    assert.equal(PrintFraming.suggestDirection({...p,source:{width:400,height:640}},turned),'portrait');
+    const square={...p,source:{width:600,height:600}};
+    assert.equal(PrintFraming.suggestDirection(square,f),'portrait');
+    assert.equal(PrintFraming.suggestDirection(square,turned),'landscape');
+    assert.equal(PrintFraming.suggestDirection({mode:'group',source,faces:[]},f),'landscape');
+  }
+});
+
+test('Together fits the group rather than following the camera when both directions fill the opening',()=>{
+  const tall={width:1200,height:1800},pair=[450,750].map(cropX=>({cropX,cropY:800,cropHeight:150}));
+  const p={mode:'group',source:tall,faces:pair};
+  for(const shape of ['rect','oval']){
+    const f={...frame,shape};
+    assert.equal(PrintFraming.suggestDirection(p,f),'landscape');
+    const stack={...p,source,faces:[750,950].map(cropY=>({cropX:1200,cropY,cropHeight:150}))};
+    assert.equal(PrintFraming.suggestDirection(stack,PrintFraming.oriented(f,'landscape')),'portrait');
+  }
+});
+
+test('Together prefers less white space over zooming in when the faces still fit',()=>{
+  const pair=[515,675].map(cropX=>({cropX,cropY:195,cropHeight:350}));
+  const p={mode:'group',source:{width:1200,height:520},faces:pair};
+  // The portrait fit requires 733 pixels of height from a 520-pixel original.
+  assert.equal(PrintFraming.suggestDirection(p,frame),'landscape');
+  const oval={...frame,shape:'oval',rim:1};
+  const high={mode:'group',source,faces:[{cropX:300,cropY:135,cropHeight:200}]};
+  // The portrait oval extends past the top. The landscape oval stays inside.
+  assert.equal(PrintFraming.suggestDirection(high,oval),'landscape');
+});
+
+test('A little extra white is preferable to hiding the edge of a group under the rim',()=>{
+  const p={mode:'group',source:{width:400,height:800},faces:[{cropX:100,cropY:300,cropHeight:200}]};
+  assert.equal(PrintFraming.suggestDirection(p,frame),'portrait');
+  assert.equal(PrintFraming.suggestDirection(p,{...frame,rim:2.54}),'landscape');
+});

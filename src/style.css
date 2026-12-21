@@ -365,3 +365,61 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:36vh;o
   #directions button{font-size:11.5px;gap:3px;padding-inline:4px}
   #allDirection{padding:0;font-size:11.5px}
 }
+
+.autoChoice,#quickEdit .autoChoice{flex-direction:row;align-items:center;gap:7px;cursor:pointer;font-size:13px;color:var(--pine)}
+.autoChoice input{width:17px;height:17px;min-height:0;margin:0;accent-color:var(--pine);cursor:pointer}
+#orientChoice{margin:-14px 0 15px;min-height:32px}
+#editor .side{gap:11px}
+#borderRow select{flex:0 1 50%;margin-left:auto}
+#editTone{min-height:41px;color:var(--pine);gap:9px}
+#toneState{margin-left:auto;font-weight:480;color:var(--mute);font-size:12px}
+.quality,#instructions .quality{color:#7c451b;font-size:12px;line-height:1.45;background:#fcf1df;padding:8px 11px;border-radius:8px;margin:0}
+#instructions .quality{margin:8px 0}
+
+/* Keep the photo and adjustments together, including on small screens. */
+#dialog:has(.toneView){width:min(860px,95vw);max-height:96svh;padding:22px 26px}
+#dialog:has(.toneView) #body{padding:16px 0 18px}
+.toneView{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(314px,1fr);gap:26px;align-items:center}
+.toneStage{position:relative;height:clamp(320px,52svh,460px);border-radius:13px;background:radial-gradient(#c3c9bdaa .85px,transparent .85px) center/16px 16px,#eef0e9}
+#tonePreview{position:absolute;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px);filter:drop-shadow(0 2px 4px #1b352526)}
+.toneControls{display:grid;gap:18px;min-width:0}
+.toneControls .row{font-size:12.5px;color:var(--mute);gap:6px}
+.toneControls [aria-pressed=true]{background:var(--pine);color:white}
+#toneSliders{display:grid;gap:16px}
+#toneSliders .slider{grid-template-columns:76px 34px minmax(0,1fr) 34px 30px}
+#toneSliders input{height:34px}
+@media(max-width:720px){
+  #dialog:has(.toneView){width:min(450px,96vw);padding:15px}
+  #dialog:has(.toneView) #body{padding:10px 0 12px}
+  .toneView{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+  .toneStage{height:clamp(136px,calc(94svh - 409px),370px)}
+  .toneControls{gap:9px}
+  #toneSliders{gap:8px}
+  #toneSliders .slider{grid-template-columns:68px 34px minmax(0,1fr) 34px 26px;gap:5px}
+  #toneSliders label,.toneControls .row,.toneControls .plain{font-size:12px}
+  #dialog:has(.toneView) .dialogbuttons button{flex:1;min-height:41px}
+}
+@media(max-width:520px){
+  #autoChoice{font-size:12px;gap:4px}
+  #autoChoice:not([hidden])~#directions b{display:none}
+  #autoChoice:not([hidden])~#directions button{padding-inline:2px;font-size:11.5px}
+}
+@media(max-width:365px){
+  #printDirection:has(#autoChoice:not([hidden])){gap:3px}
+  #autoChoice,#autoChoice:not([hidden])~#directions button{font-size:11px}
+  #dialog:has(.toneView){padding:11px}
+}
+@media(min-width:540px) and (max-height:510px){
+  #dialog:has(.toneView){padding:8px 15px;width:min(800px,96vw);max-width:96vw;max-height:98svh}
+  #dialog:has(.toneView) #body{padding:5px 0}
+  .toneView{display:grid;grid-template-columns:minmax(0,1fr) minmax(277px,1fr);gap:12px;align-items:center}
+  .toneStage{height:clamp(223px,calc(98svh - 105px),355px)}
+  .toneControls{gap:5px}
+  #toneSliders{gap:4px}
+  #toneSliders .slider{grid-template-columns:68px 31px minmax(0,1fr) 31px 28px;gap:4px}
+  #toneSliders label,.toneControls .row,.toneControls .plain{font-size:12px}
+  #toneSliders input,#toneSliders .icon,.toneControls .plain{height:31px;min-height:31px}
+  #toneSliders .icon{width:31px}
+  .toneControls .segments button{padding:7px}
+  #dialog:has(.toneView) .dialogbuttons button{min-height:36px;flex:none}
+}

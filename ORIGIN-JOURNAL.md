@@ -32,3 +32,9 @@ A portrait of one person and a wider group shot can belong on the same sheet. Sh
 
 In a sample PDF on 4 × 6 inch paper, the two cuts measured 2 × 3 and 3 × 2 inches. At the larger wallet size, turning one finished print sideways fit the pair without shrinking either one. The [layout tests](src/layout.test.cjs) check both cases. Downloading the variations also made it useful to give each file its own name. A dated suffix lets the print maker keep several tries and reopen the project without accumulating codes in its name.
 
+## 2026-12-20 · Which white space belongs in the print?
+
+The next wallet sheet raised two questions at once. Could the app leave less empty space around a group, and could someone deliberately add a white border? A tall photo can contain a wide row of faces. [Framing](src/framing.js) now tries both directions before choosing how to show the group. A border reserves room inside the cut before that comparison.
+
+Light and color adjustments also needed to stop at the edge of the picture. A test sheet paired an unchanged wallet with a color-adjusted one turned sideways. In both the PDF and JPEG, the white band on each side measured within two pixels of the requested eighth of an inch at 635 pixels per inch. The [color controls](src/tone.js) leave the working photo intact, so another crop can keep its own settings.
+

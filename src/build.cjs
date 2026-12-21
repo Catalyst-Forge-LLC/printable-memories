@@ -8,7 +8,7 @@ const icons=require('./vendor/icons.json')
 const notice=[read('face/NOTICE.txt'),...fs.readdirSync('vendor').filter(x=>x.endsWith('.txt')).map(n=>n+'\n'+read('vendor/'+n))].join('\n\n')
 const dict={
   CSS:read('style.css').replace(/@@(INTER|ITALIC|NEWS)@@/g,(_,n)=>data('vendor/'+(n==='NEWS'?'newsreader':n.toLowerCase())+'.woff2','font/woff2'))+'\n'+read('guide.css'),
-  PROJECT:read('project-zip.js')+'\n'+read('project.js'),
+  PROJECT:['tone.js','project-zip.js','project.js'].map(read).join('\n'),
   SAMPLE:data('vendor/meadow.jpg','image/jpeg'),GROUP:data('vendor/group.jpg','image/jpeg'),SOLO:data('vendor/solo.jpg','image/jpeg'),
   ICON:data('mark.svg','image/svg+xml'),LICENSES:esc(notice),FORGE:data('vendor/forge.svg','image/svg+xml'),
   LIB:read('vendor/pdf.js'),DETECT:read('face/detector.js'),LAYOUT:read('layout.js'),EXPORT:read('export.js'),

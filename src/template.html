@@ -53,6 +53,7 @@
 <button data-look="full"><canvas></canvas>Full photo</button>
 </div>
 <p id="lookHint" aria-live="polite"></p>
+<label id="orientChoice" class="autoChoice" hidden><input type="checkbox" id="startAuto" checked>Automatically choose portrait or landscape</label>
 <div class="cta"><button class="primary choose" id="startButton">{{ImagePlus}} <span id="startLabel">Choose photos</span></button><button class="plain" id="cancelDrop" hidden>Clear photos</button><button id="sample" class="plain">Try samples {{ArrowRight}}</button></div>
 <p class="dropcopy" id="dropHelp">Or drop photos here <span>·</span> JPG, PNG, WebP</p>
 </div>
@@ -93,7 +94,8 @@
 <div id="quickEdit">
 <button class="echo" id="jumpSize" title="Change print size for the whole project">{{Ruler}} <span id="sizeEcho"></span> {{ChevronRight}}</button>
 <div id="printDirection">
-<span>This print</span>
+<span id="thisPrint">This print</span>
+<label id="autoChoice" class="autoChoice" hidden title="Choose the direction that best fits this group or full photo"><input type="checkbox" id="autoDirection" aria-label="Automatically choose the orientation of this print">Auto</label>
 <div id="directions" class="segments" role="group" aria-label="Orientation of this print and its copies">
 <button data-direction="portrait" aria-pressed="false"><b aria-hidden="true"></b>Portrait</button>
 <button data-direction="landscape" aria-pressed="false"><b aria-hidden="true"></b>Landscape</button>
@@ -132,9 +134,10 @@
 <label id="hl"><span id="heightLabel">Opening height (mm)</span><input type="number" id="oh" inputmode="decimal" step="any"></label>
 <label><span id="rimLabel">Extra per edge (mm)</span><input type="number" id="rim" inputmode="decimal" step="any"></label>
 </div>
+<label class="presetRow" id="borderRow">White border<select id="border" title="Inside the opening on all prints. Cut size stays the same."></select></label>
 <div class="row cut"><span>{{Scissors}} Cut size <button class="icon" id="cuthelp" title="How do I measure?" aria-label="How do I measure?">{{CircleHelp}}</button></span><strong id="cut"></strong></div>
 <div class="rule"></div>
-<div class="row"><h2>Adjust photo</h2><button class="plain" id="reset">{{RotateCcw}} Reset</button></div>
+<div class="row"><h2>Adjust photo</h2><button class="plain" id="reset">{{RotateCcw}} Reset crop</button></div>
 <div class="slider">
 <label for="zoom">Zoom</label>
 <button class="icon" id="zoomDown" title="Zoom out 1%" aria-label="Zoom out 1%">{{Minus}}</button>
@@ -142,6 +145,7 @@
 <button class="icon" id="zoomUp" title="Zoom in 1%" aria-label="Zoom in 1%">{{Plus}}</button>
 <output id="zoomText" for="zoom"></output>
 </div>
+<p class="quality" id="softCrop" hidden>This print may look soft. Try zooming out or using a larger photo.</p>
 <div class="slider">
 <label for="angle">Rotate</label>
 <button class="icon" id="angleDown" title="Rotate left 0.5°" aria-label="Rotate left 0.5 degrees">{{Minus}}</button>
@@ -153,6 +157,9 @@
 <div class="group"><button id="ccw" class="icon" title="Rotate left 90°" aria-label="Rotate left 90 degrees">{{RotateCcw}}</button><button id="cw" class="icon" aria-label="Rotate right 90 degrees" title="Rotate right 90°">{{RotateCw}}</button><button id="clone" class="icon" aria-label="Make a new crop of this photo" title="Make a new crop from this photo">{{CopyPlus}}</button></div>
 <div class="copies"><span>Copies</span><button class="icon" id="less" aria-label="Fewer copies">{{Minus}}</button><span id="qty"></span><button class="icon" id="more" aria-label="More copies">{{Plus}}</button></div>
 </div>
+<button id="editTone" class="viewbtn" aria-haspopup="dialog">
+<svg aria-hidden="true" class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+Light &amp; color<span id="toneState">Original</span>{{ChevronRight}}</button>
 <button class="primary wide" id="preview">Preview print sheet {{ArrowRight}}</button>
 </div></div>
 <div class="rail" id="rail">
@@ -174,6 +181,7 @@
 <div id="instructions">
 <b id="printStatus" role="status">Print at Actual Size (100%)</b>
 <p id="turnNote" hidden>Some prints are sideways to fit the paper. Turn them upright after cutting.</p>
+<p id="softSheet" class="quality" hidden></p>
 <p>Turn off “Fit to page” and borderless enlargement. <span id="measurement"></span> Cut along the outlines.</p>
 </div>
 <div class="downloads"><button class="primary wide" id="pdf">{{Download}} Download PDF</button>
@@ -192,6 +200,25 @@
 <div role="status" id="toast" hidden><span id="message"></span><button class="plain" id="undo">Undo</button><button class="icon" id="dismiss" aria-label="Dismiss">{{X}}</button></div>
 <template id="samples"><p>These photos were generated with AI. The girl and her grandmother each appear twice. Choose a photo to review its prints, then <b>Skip</b> any you’d like to leave off the print sheet.</p><div id="sampleGallery"></div></template>
 <template id="guide">@@GUIDE@@</template>
+<template id="toneGuide">
+<div class="toneView">
+<div class="toneStage"><canvas id="tonePreview" role="img" aria-label="Photo with adjustments"></canvas></div>
+<div class="toneControls">
+<div class="segments" role="group" aria-label="Compare photo">
+<button id="before" aria-pressed="false">Original</button><button id="after" aria-pressed="true">Adjusted</button>
+</div>
+<div id="toneSliders"></div>
+<div class="row"><span>This print and its copies</span><button class="plain" id="resetTone">{{RotateCcw}} Reset color</button></div>
+</div>
+</div>
+</template>
+<template id="toneSlider">
+<div class="slider"><label></label>
+<button class="icon">{{Minus}}</button>
+<input type="range" step="1" value="0">
+<button class="icon">{{Plus}}</button>
+<output></output></div>
+</template>
 <template id="saveGuide">
 <label class="nameField">Project name<span><input id="projectName" type="text" maxlength="90" autocomplete="off" spellcheck="false" autofocus><b>.zip</b></span></label>
 <p id="projectSummary"></p>

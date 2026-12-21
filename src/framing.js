@@ -50,7 +50,8 @@ globalThis.PrintFraming = (() => {
     p.x=clamp(p.x,dx,width-dx);
     p.y=clamp(p.y,dy,height-dy);
   }
-  function groupFrame(p,frame){
+  function groupBounds(p){
+    if(p.mode!=='group'||!p.faces?.length)return;
     const {width,height}=p.source;
     let left=width,right=0,top=height,bottom=0;
     for(const {cropX:x,cropY:y,cropHeight:h} of p.faces){
@@ -62,17 +63,18 @@ globalThis.PrintFraming = (() => {
     left=Math.max(0,left);top=Math.max(0,top);
     right=Math.min(width,right);bottom=Math.min(height,bottom);
     if(right<=left || bottom<=top)return;
-    p.x=(left+right)/2;
-    p.y=(top+bottom)/2;
-    p.s=inside(right-left,bottom-top,frame);
+    return {left,right,top,bottom};
   }
-  function initial(p,frame){
+  function initial(p,frame,group=groupBounds(p)){
     const {ow,oh,shape}=frame,ht=shape==='circle'?ow:oh;
     const f=p.face;
     p.a=0;p.x=p.source.width/2;p.y=p.source.height/2;p.edit=null;
     p.s=minimum(p,frame);
-    if(p.mode==='group' && p.faces?.length){
-      groupFrame(p,frame);
+    if(group){
+      const {left,right,top,bottom}=group;
+      p.x=(left+right)/2;
+      p.y=(top+bottom)/2;
+      p.s=inside(right-left,bottom-top,frame);
     }else if(!onePerPhoto(p.mode) && f){
       p.x=f.cropX;
       if(p.mode==='close'){
@@ -90,9 +92,45 @@ globalThis.PrintFraming = (() => {
     }
     constrain(p,frame);
   }
+  // Both suggested crops are upright. Measure the area covered by the source
+  // inside the visible opening, ignoring any extra paper hidden by the rim.
+  function coverage(p,{ow,oh,shape}){
+    const {width,height}=p.source;
+    const l=Math.min(1,2*p.s*p.x/ow),r=Math.min(1,2*p.s*(width-p.x)/ow);
+    const t=Math.min(1,2*p.s*p.y/oh),b=Math.min(1,2*p.s*(height-p.y)/oh);
+    if(shape==='rect')return (l+r)*(t+b)/4;
+    // Normalize an oval to a unit circle. In each quadrant intersect the
+    // photo with the circle by subtracting the two uncovered circular caps.
+    const cap=x=>(Math.acos(x)-x*Math.sqrt(1-x*x))/2;
+    const area=(x,y)=>x*x+y*y<=1?x*y:Math.PI/4-cap(x)-cap(y);
+    return (area(l,t)+area(l,b)+area(r,t)+area(r,b))/Math.PI;
+  }
+  function suggestDirection(p,frame){
+    if(!onePerPhoto(p.mode)||frame.shape==='circle'||frame.ow===frame.oh)return null;
+    const group=groupBounds(p),eps=1e-9;
+    function score(f){
+      const q={source:p.source,mode:p.mode};
+      initial(q,f,group);
+      // A rectangular crop can shift to fill the rim near a photo edge.
+      // Give priority to keeping the whole group out from under that rim.
+      let overflow=0;
+      if(group&&f.shape==='rect'&&f.rim){
+        const w=2*Math.max(q.x-group.left,group.right-q.x)*q.s;
+        const h=2*Math.max(q.y-group.top,group.bottom-q.y)*q.s;
+        overflow=Math.max(0,w/f.ow-1,h/f.oh-1);
+      }
+      return {overflow,fill:coverage(q,f),scale:q.s,direction:f.ow>f.oh?'landscape':'portrait'};
+    }
+    const a=score(frame),b=score({...frame,ow:frame.oh,oh:frame.ow});
+    if(Math.abs(a.overflow-b.overflow)>eps)return a.overflow<b.overflow?a.direction:b.direction;
+    if(Math.abs(a.fill-b.fill)>eps)return a.fill>b.fill?a.direction:b.direction;
+    // If neither leaves white, let the group fill more of the print.
+    if(group&&a.fill>=1-eps&&b.scale>a.scale*(1+eps))return b.direction;
+    return a.direction;
+  }
   function targets(faces,mode){
     if(!faces.length)return [{face:null,mode:'full'}];
     return (onePerPhoto(mode)?faces.slice(0,1):faces).map(face=>({face,mode}));
   }
-  return {onePerPhoto,targets,oriented,initial,minimum,constrain,zoomLimit};
+  return {onePerPhoto,targets,oriented,suggestDirection,initial,minimum,constrain,zoomLimit};
 })();

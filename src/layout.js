@@ -188,8 +188,11 @@ globalThis.planPrints = function planPrints(options) {
   if (!Array.isArray(items) || !items.length || (options.count!=null && options.count!==items.length)) return [];
   const count=items.length;
   if (![pw,ph,w,h,margin].every(Number.isFinite) || Math.min(pw,ph,w,h)<=0 || margin<0) return [];
-  const reversed=items.map(item=>w!==h && (
-    item.orientation==='landscape' ? w<h : item.orientation==='portrait' && w>h));
+  const orientationOf=options.orientationOf??(item=>item.orientation);
+  const reversed=items.map(item=>{
+    const orientation=orientationOf(item);
+    return w!==h && (orientation==='landscape' ? w<h : orientation==='portrait' && w>h);
+  });
   const nReversed=reversed.filter(Boolean).length;
 
   // The original grids also make efficient fallback plans for mixed prints.

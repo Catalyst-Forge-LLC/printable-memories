@@ -189,3 +189,10 @@ test('Unchanged crops retain existing placement and original no-fit handling',()
   assert.deepEqual(globalThis.planPrints({...defaults,items,margin:60}),[]);
   assert.deepEqual(globalThis.planPrints({...defaults,items,count:1}),[]);
 });
+test('An automatically chosen orientation uses the same physical slots as a manual override',()=>{
+  const layout={pw:152.4,ph:101.6,w:50.8,h:76.2,margin:4,shape:'rect'};
+  const items=[{orientation:null,fit:'portrait'},{orientation:'auto',fit:'landscape'}];
+  const auto=planPrints({...layout,items,orientationOf:item=>item.fit});
+  const manual=planPrints({...layout,items:items.map(item=>({orientation:item.fit}))});
+  assert.deepEqual(auto,manual);
+});

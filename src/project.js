@@ -2,7 +2,7 @@
 // Only explicit data fields round-trip. A restored crop doesn't need to run face detection.
 globalThis.MemoryProject = (() => {
   'use strict';
-  const format='printable-memories', latestVersion=3;
+  const format='printable-memories', latestVersion=4;
   const looks=['close','portrait','wide','group','full'];
   const path=i=>'photos/'+(i+1)+'.png';
   const between=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
@@ -16,6 +16,19 @@ globalThis.MemoryProject = (() => {
   function faceData({roll,cropHeight,cropX,cropY}){
     return {roll,cropHeight,cropX,cropY};
   }
+  // Whitelist the same four adjustments in both directions. Neutral crops
+  // don't need a tone field, even in a project with other adjusted prints.
+  function toneData(tone){
+    if(tone==null)return null;
+    check(typeof tone==='object'&&!Array.isArray(tone));
+    const data={};
+    for(const key of PhotoTone.keys){
+      const value=tone[key];
+      check(Number.isInteger(value)&&Math.abs(value)<=PhotoTone.limit);
+      data[key]=value;
+    }
+    return PhotoTone.active(data)?data:null;
+  }
   function validate(doc){
     check(doc?.format===format&&Number.isInteger(doc.version)&&between(doc.version,1,latestVersion));
     const {photos,portraits,frame,print,selected,inFrame}=doc;
@@ -27,6 +40,13 @@ globalThis.MemoryProject = (() => {
     // Allow the small round-off implicit in converting inch input limits to millimetres.
     check(between(frame.ow,1.9998,500.0002)&&between(frame.oh,1.9998,500.0002)&&between(frame.rim,0,40.0002));
     check(typeof frame.preset==='string'&&frame.preset.length<=100);
+    if(doc.version>=4){
+      if(doc.autoOrient!==undefined)check(typeof doc.autoOrient==='boolean');
+      if(frame.border!==undefined){
+        const shortest=frame.shape==='circle'?frame.ow:Math.min(frame.ow,frame.oh);
+        check(between(frame.border,0,10)&&2*frame.border<=shortest-2+0.0002);
+      }
+    }
     check(typeof print?.paper==='string'&&typeof print.margin==='string'&&index(print.orientation,2));
     let pixels=0;
     for(const photo of photos){
@@ -46,7 +66,8 @@ globalThis.MemoryProject = (() => {
       check(row);
       const {photo,qty,skipped,angle,face,edit,mode}=row;
       if(doc.version>=2)check(looks.includes(mode));
-      if(doc.version>=3)check([null,'portrait','landscape'].includes(row.orientation));
+      if(doc.version>=3)check([null,'portrait','landscape'].includes(row.orientation)||
+        (doc.version>=4&&row.orientation==='auto'));
       check(index(photo,photos.length)&&Number.isInteger(qty)&&index(qty-1,99)&&typeof skipped==='boolean');
       check(between(angle,-180,180)&&Number.isInteger(angle*2));
       referenced.add(photo);
@@ -72,12 +93,14 @@ globalThis.MemoryProject = (() => {
     doc.version=2;
   }
 
-  async function save({portraits,startLook,selected,inFrame,frame,print},report){
+  async function save({portraits,startLook,selected,inFrame,frame,print,autoOrient=false},report){
     const sources=new Map(),photos=[];
-    // Keep ordinary projects readable by v2. An older app must not silently
-    // discard a print's orientation and restore it with the wrong crop.
-    const version=portraits.some(p=>p.orientation!=null)?3:2;
-    const rows=portraits.map(p=>{
+    // Choose the earliest version that preserves every print's adjustments.
+    const tones=portraits.map(p=>toneData(p.tone));
+    const {border=0,...size}=frame;
+    const needsV4=tones.some(Boolean)||border!==0||autoOrient!==false||portraits.some(p=>p.orientation==='auto');
+    const version=needsV4?4:portraits.some(p=>p.orientation!=null)?3:2;
+    const rows=portraits.map((p,i)=>{
       if(!sources.has(p.source)){
         sources.set(p.source,sources.size);
         // Store the original group once, even if some individual crops were removed.
@@ -86,10 +109,13 @@ globalThis.MemoryProject = (() => {
       }
       const row={mode:p.mode,photo:sources.get(p.source),qty:p.qty,skipped:p.skipped,angle:p.a,
         face:p.face===null?null:faceData(p.face),edit:p.edit};
-      if(version===3)row.orientation=p.orientation??null;
+      if(version>=3)row.orientation=p.orientation??null;
+      if(tones[i])row.tone=tones[i];
       return row;
     });
-    const doc={format,version,startLook,selected,inFrame,frame,print,photos,portraits:rows};
+    if(border!==0)size.border=border;
+    const doc={format,version,startLook,selected,inFrame,frame:size,print,photos,portraits:rows};
+    if(autoOrient!==false)doc.autoOrient=autoOrient;
     validate(doc);
     const manifest=new Blob([JSON.stringify(doc)],{type:'application/json'});
     const entries=new Map([['project.json',manifest]]);
@@ -115,6 +141,8 @@ globalThis.MemoryProject = (() => {
     validate(doc);
     check(entries.size===doc.photos.length+1);
     if(doc.version===1)migrateV1(doc);
+    if(doc.version<4||doc.frame.border===0)delete doc.frame.border;
+    const tones=doc.version>=4?doc.portraits.map(row=>toneData(row.tone)):[];
     const sources=[];
     for(const [i,photo] of doc.photos.entries()){
       report(i+1,doc.photos.length);
@@ -128,12 +156,16 @@ globalThis.MemoryProject = (() => {
       check(source.width===photo.width&&source.height===photo.height);
       sources.push(source);
     }
-    const portraits=doc.portraits.map(({photo,qty,skipped,angle,face,edit,mode,orientation})=>{
+    const portraits=doc.portraits.map(({photo,qty,skipped,angle,face,edit,mode,orientation},i)=>{
       const {sampleIndex,name,faces}=doc.photos[photo];
-      return {mode,faces,source:sources[photo],name,sampleIndex,demo:sampleIndex!==null,
+      const portrait={mode,faces,source:sources[photo],name,sampleIndex,demo:sampleIndex!==null,
         qty,skipped,a:angle,face,edit,orientation:doc.version>=3?orientation:null};
+      if(tones[i])portrait.tone=tones[i];
+      return portrait;
     });
-    return {startLook:doc.startLook,portraits,frame:doc.frame,print:doc.print,selected:doc.selected,inFrame:doc.inFrame};
+    const project={startLook:doc.startLook,portraits,frame:doc.frame,print:doc.print,selected:doc.selected,inFrame:doc.inFrame};
+    if(doc.version>=4&&doc.autoOrient)project.autoOrient=true;
+    return project;
   }
 
   return {save,open};
