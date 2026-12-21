@@ -7,12 +7,12 @@
 <link rel="canonical" href="https://printablememories.app/">
 <meta name="author" content="Catalyst Forge">
 <meta property="og:title" content="Printable Memories · Tiny frames. Big memories.">
-<meta property="og:description" content="Free, true-size photo prints for lockets, ornaments and little frames. Your photos stay on your device.">
+<meta property="og:description" content="Free, true-size photo prints for wallets, lockets, ornaments and little frames. Your photos stay on your device.">
 <meta property="og:url" content="https://printablememories.app/">
-<meta name="description" content="Make true-size photo inserts for lockets, ornaments and small frames. Choose your shape, adjust each portrait and print at home. Free and private.">
+<meta name="description" content="Make wallet prints and true-size inserts for lockets, ornaments and small frames. Choose a size and framing, then print at home. Free and private.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="@@ICON@@">
-<title>Printable Memories · Photos for tiny frames</title>
+<title>Printable Memories · Wallet photos, lockets and ornaments</title>
 <style>@@CSS@@</style>
 </head>
 <body>
@@ -29,14 +29,34 @@
 <input type="file" multiple id="files" accept="image/jpeg,image/png,image/webp,image/avif,image/bmp,.jpg,.jpeg,.png,.webp,.avif,.bmp" hidden>
 <main class="wrap">
 <section id="home">
-<div class="hero">
-<div class="intro">
-<h1>Tiny frames.<br><em>Big memories.</em></h1>
-<p class="lead">Turn your favorite photos into perfectly sized prints for lockets, ornaments, wallets, and little frames.</p>
-<div class="cta"><button class="primary choose">{{ImagePlus}} Choose photos</button><button id="sample" class="plain" title="Try two individual photos and a group photo">Try samples {{ArrowRight}}</button></div>
-<p class="dropcopy">Or drop photos here <span>·</span> JPG, PNG, WebP</p>
-<div class="privacy">{{LockKeyhole}} Your photos stay on your device.</div>
+<div class="setup">
+<div class="start">
+<h1>What are you <em>making?</em></h1>
+<p class="introcopy">Make true-size prints at home. Your photos stay on this device.</p>
+<div class="heading"><h2>Print size</h2><span>Choose paper later</span></div>
+<div id="kinds" class="segments" role="group" aria-label="Type of print">
+<button data-key="wallet2">Wallet</button><button data-key="oval18">Locket</button><button data-key="ornament">Ornament</button><button data-key="print4">Photo</button><button data-key="custom">Custom</button>
 </div>
+<div class="sizeLine"><select id="startSize" aria-label="Finished print size"><option value="" disabled selected>Choose a print size…</option></select><button id="turnSize" class="outline" title="Swap print width and height" hidden>{{RotateCw}} <span>Landscape</span></button></div>
+<div id="customBox" hidden>
+<div class="sizeLine"><select id="startShape" aria-label="Shape"><option value="rect">Rectangle</option><option value="oval">Oval</option><option value="circle">Circle</option></select>
+<select id="startUnit" aria-label="Unit"><option>mm</option><option>cm</option><option>in</option></select></div>
+<div class="dims"><label><span id="wText">Width</span><input id="wVal" type="number" inputmode="decimal" step="any"></label><label id="hField"><span id="hText">Height</span><input id="hVal" type="number" inputmode="decimal" step="any"></label><label><span id="rText">Extra per edge</span><input id="rVal" type="number" inputmode="decimal" step="any"></label></div>
+</div>
+<p id="cutHint" aria-live="polite" hidden></p>
+<div class="heading"><h2>Framing</h2><span>Adjust each print later</span></div>
+<div id="looks" role="group" aria-label="Starting framing">
+<button data-look="close"><canvas></canvas>Close-up</button>
+<button data-look="portrait"><canvas></canvas>Portrait</button>
+<button data-look="wide"><canvas></canvas>Wider</button>
+<button data-look="group"><canvas></canvas>Together</button>
+<button data-look="full"><canvas></canvas>Full photo</button>
+</div>
+<p id="lookHint" aria-live="polite"></p>
+<div class="cta"><button class="primary choose" id="startButton">{{ImagePlus}} <span id="startLabel">Choose photos</span></button><button class="plain" id="cancelDrop" hidden>Clear photos</button><button id="sample" class="plain">Try samples {{ArrowRight}}</button></div>
+<p class="dropcopy" id="dropHelp">Or drop photos here <span>·</span> JPG, PNG, WebP</p>
+</div>
+<div class="examples">
 <div class="art" aria-hidden="true">
 <div class="wash"></div>
 <div class="print"><img id="example" alt="" src="@@SAMPLE@@"><b class="tape"></b></div>
@@ -51,13 +71,16 @@
 <path d="M91 157C101 130 44 53 105 17C154-10 169 56 147 107C131 140 100 146 88 173" stroke="#b0bc85" opacity=".55"/>
 </g></svg>
 <div class="bezel"><div class="inset"><div class="medallion"><img alt="" id="cameo"></div></div></div></div>
-</div></div>
-<div class="steps">
-<div>{{ScanFace}}<div><h3>Pick your photos</h3><p>We find faces and straighten them.</p></div></div>
-<div>{{Ruler}}<div><h3>Fit your frame</h3><p>Set the shape and exact measurements.</p></div></div>
-<div>{{Printer}}<div><h3>Print and cut</h3><p>Save a ready-to-print PDF or JPEG.</p></div></div>
+</div>
+<div class="visual" hidden>
+<div class="scene"><div class="backpic"><img id="behind" alt=""></div>
+<div class="frontpic"><canvas id="mock" role="img" aria-labelledby="exampleLabel"></canvas><b class="tape"></b></div>
+<svg viewBox="0 0 70 70" aria-hidden="true"><path fill="currentColor" d="M25 2Q25 26 48 27Q25 29 25 54Q24 29 2 27Q24 26 25 2M55 35Q55 49 69 50Q55 51 55 66Q54 51 41 50Q54 49 55 35"/></svg>
+</div><p id="exampleLabel"></p></div>
+</div>
 </div>
 </section>
+
 <section id="studio" hidden>
 <div class="studiohead">
 <div class="tabs"><button id="editTab" aria-pressed="true">{{Crop}} Frame photos</button><button id="printTab" aria-pressed="false">{{Printer}} Print sheet</button></div>
@@ -67,7 +90,8 @@
 </div>
 <button class="choose outline">{{ImagePlus}} Add photos</button>
 </div>
-<div id="editor" class="panel">
+<div id="quickEdit"><div><button class="echo" id="jumpSize" title="Change print size">{{Ruler}} <span id="sizeEcho"></span> {{ChevronRight}}</button><button class="outline" id="swapEdit" title="Swap width and height for all prints" aria-label="Swap print width and height for all prints">{{RotateCw}} Swap</button></div>
+<div><label>Framing<select id="perCrop" title="Change framing for this print only" aria-label="Framing for this print"><option value="close">Close-up</option><option value="portrait">Portrait</option><option value="wide">Wider</option><option value="group">Together</option><option value="full">Full photo</option></select></label></div></div><div id="editor" class="panel">
 <div class="bench">
 <div class="benchhead">
 <div class="portraitNav">
@@ -87,7 +111,7 @@
 </div>
 </div>
 <div class="side">
-<div class="row"><h2>Frame size</h2><select class="compact" id="unit" aria-label="Units"><option>mm</option><option>cm</option><option>in</option></select></div>
+<div class="row"><h2>Print size</h2><select class="compact" id="unit" aria-label="Units"><option>mm</option><option>cm</option><option>in</option></select></div>
 <label class="presetRow">Preset<select id="preset"><option value="custom">Custom size</option></select></label>
 <div id="shapes" class="segments">
 <button data-shape="oval" aria-pressed="true"><b class="oval"></b>Oval</button>
@@ -156,7 +180,7 @@
 <div class="overlay" hidden id="drop">{{ImagePlus}} Drop photos or a project ZIP here</div>
 <div class="overlay" id="loading" hidden><div class="spinner"></div><span id="status" role="status"></span><button class="outline" id="stop">Stop</button></div>
 <div role="status" id="toast" hidden><span id="message"></span><button class="plain" id="undo">Undo</button><button class="icon" id="dismiss" aria-label="Dismiss">{{X}}</button></div>
-<template id="samples"><p>These photos were generated with AI. The girl and her grandmother each appear twice. Choose a photo to see its portraits, then <b>Skip</b> any you’d like to leave off the print sheet.</p><div id="sampleGallery"></div></template>
+<template id="samples"><p>These photos were generated with AI. The girl and her grandmother each appear twice. Choose a photo to review its prints, then <b>Skip</b> any you’d like to leave off the print sheet.</p><div id="sampleGallery"></div></template>
 <template id="guide">@@GUIDE@@</template>
 <template id="saveGuide">
 <label class="nameField">Project name<span><input id="projectName" type="text" maxlength="90" autocomplete="off" spellcheck="false" autofocus><b>.zip</b></span></label>

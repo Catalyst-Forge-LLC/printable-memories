@@ -2,60 +2,88 @@
 // Only explicit data fields round-trip. A restored crop doesn't need to run face detection.
 globalThis.MemoryProject = (() => {
   'use strict';
-  const format='printable-memories', version=1;
+  const format='printable-memories', version=2;
+  const looks=['close','portrait','wide','group','full'];
   const path=i=>'photos/'+(i+1)+'.png';
   const between=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
   const index=(v,count)=>Number.isInteger(v)&&v>=0&&v<count;
   function check(ok){if(!ok)throw new Error('Invalid project')}
   function capacity(ok){if(!ok)throw new RangeError('Project too large')}
+  function validateFace(f){
+    check(between(f?.roll,-180,180)&&between(f.cropHeight,0.001,65536));
+    check(between(f.cropX,-65536,65536)&&between(f.cropY,-65536,65536));
+  }
+  function faceData({roll,cropHeight,cropX,cropY}){
+    return {roll,cropHeight,cropX,cropY};
+  }
   function validate(doc){
-    check(doc?.format===format&&doc.version===version);
+    check(doc?.format===format&&(doc.version===1||doc.version===version));
     const {photos,portraits,frame,print,selected,inFrame}=doc;
+    if(doc.version===2)check(looks.includes(doc.startLook));
     check(Array.isArray(photos)&&photos.length&&Array.isArray(portraits)&&portraits.length);
     capacity(photos.length<=100&&portraits.length<=1000);
     check(index(selected,portraits.length)&&typeof inFrame==='boolean');
-    check(['mm','cm','in'].includes(frame.unit)&&['oval','circle','rect'].includes(frame.shape));
+    check(['mm','cm','in'].includes(frame?.unit)&&['oval','circle','rect'].includes(frame.shape));
     // Allow the small round-off implicit in converting inch input limits to millimetres.
     check(between(frame.ow,1.9998,500.0002)&&between(frame.oh,1.9998,500.0002)&&between(frame.rim,0,40.0002));
     check(typeof frame.preset==='string'&&frame.preset.length<=100);
-    check(typeof print.paper==='string'&&typeof print.margin==='string'&&index(print.orientation,2));
+    check(typeof print?.paper==='string'&&typeof print.margin==='string'&&index(print.orientation,2));
     let pixels=0;
-    for(const {width,height,name,sampleIndex} of photos){
+    for(const photo of photos){
+      check(photo);
+      const {width,height,name,sampleIndex,faces}=photo;
       check(Number.isInteger(width)&&Number.isInteger(height)&&index(width-1,4096)&&index(height-1,4096)&&width*height<=12504100);
       check(typeof name==='string'&&name.length<=1024&&(sampleIndex===null||index(sampleIndex,3)));
+      if(doc.version===2){
+        check(Array.isArray(faces)&&faces.length<=1000);
+        for(const face of faces)validateFace(face);
+      }
       pixels+=width*height;
     }
     capacity(pixels<=128000000);
     const referenced=new Set();
-    for(const {photo,qty,skipped,angle,face,edit} of portraits){
+    for(const row of portraits){
+      check(row);
+      const {photo,qty,skipped,angle,face,edit,mode}=row;
+      if(doc.version===2)check(looks.includes(mode));
       check(index(photo,photos.length)&&Number.isInteger(qty)&&index(qty-1,99)&&typeof skipped==='boolean');
       check(between(angle,-180,180)&&Number.isInteger(angle*2));
       referenced.add(photo);
       const {width,height}=photos[photo];
-      if(face!==null){
-        check(between(face.roll,-180,180)&&between(face.cropHeight,0.001,65536));
-        check(between(face.cropX,-65536,65536)&&between(face.cropY,-65536,65536));
-      }
+      if(face!==null)validateFace(face);
       if(edit!==null){
-        check(between(edit.x,0,width)&&between(edit.y,0,height)&&between(edit.size,1.9998,581));
+        check(between(edit?.x,0,width)&&between(edit.y,0,height)&&between(edit.size,1.9998,581));
         check(between(edit.s,0.000001,10000000));
       }
     }
     check(referenced.size===photos.length);
   }
 
-  async function save({portraits,...settings},report){
+  // V1 used close-up framing at every size. Its manual crops had a null face
+  // and filled the frame. Keep those semantics and every deliberate edit.
+  function migrateV1(doc){
+    doc.startLook='close';
+    for(const photo of doc.photos)photo.faces=[];
+    for(const row of doc.portraits){
+      row.mode='close';
+      if(row.face)doc.photos[row.photo].faces.push(row.face);
+    }
+    doc.version=2;
+  }
+
+  async function save({portraits,startLook,selected,inFrame,frame,print},report){
     const sources=new Map(),photos=[];
     const rows=portraits.map(p=>{
       if(!sources.has(p.source)){
         sources.set(p.source,sources.size);
-        photos.push({width:p.source.width,height:p.source.height,name:p.name,sampleIndex:p.sampleIndex});
+        // Store the original group once, even if some individual crops were removed.
+        photos.push({width:p.source.width,height:p.source.height,name:p.name,
+          sampleIndex:p.sampleIndex,faces:p.faces.map(faceData)});
       }
-      const f=p.face;
-      return {photo:sources.get(p.source),qty:p.qty,skipped:p.skipped,angle:p.a,
-        face:f?{roll:f.roll,cropHeight:f.cropHeight,cropX:f.cropX,cropY:f.cropY}:null,edit:p.edit};
+      return {mode:p.mode,photo:sources.get(p.source),qty:p.qty,skipped:p.skipped,angle:p.a,
+        face:p.face===null?null:faceData(p.face),edit:p.edit};
     });
-    const doc={format,version,...settings,photos,portraits:rows};
+    const doc={format,version,startLook,selected,inFrame,frame,print,photos,portraits:rows};
     validate(doc);
     const manifest=new Blob([JSON.stringify(doc)],{type:'application/json'});
     const entries=new Map([['project.json',manifest]]);
@@ -80,6 +108,7 @@ globalThis.MemoryProject = (() => {
     }
     validate(doc);
     check(entries.size===doc.photos.length+1);
+    if(doc.version===1)migrateV1(doc);
     const sources=[];
     for(const [i,photo] of doc.photos.entries()){
       report(i+1,doc.photos.length);
@@ -93,11 +122,12 @@ globalThis.MemoryProject = (() => {
       check(source.width===photo.width&&source.height===photo.height);
       sources.push(source);
     }
-    const portraits=doc.portraits.map(({photo,qty,skipped,angle,face,edit})=>{
-      const {sampleIndex,name}=doc.photos[photo];
-      return {source:sources[photo],name,sampleIndex,demo:sampleIndex!==null,qty,skipped,a:angle,face,edit};
+    const portraits=doc.portraits.map(({photo,qty,skipped,angle,face,edit,mode})=>{
+      const {sampleIndex,name,faces}=doc.photos[photo];
+      return {mode,faces,source:sources[photo],name,sampleIndex,demo:sampleIndex!==null,
+        qty,skipped,a:angle,face,edit};
     });
-    return {portraits,frame:doc.frame,print:doc.print,selected:doc.selected,inFrame:doc.inFrame};
+    return {startLook:doc.startLook,portraits,frame:doc.frame,print:doc.print,selected:doc.selected,inFrame:doc.inFrame};
   }
 
   return {save,open};

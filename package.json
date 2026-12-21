@@ -2,13 +2,13 @@
   "name": "printable-memories",
   "type": "module",
   "version": "1.0.0",
-  "description": "Frame and print true-size photos for lockets, ornaments and small keepsakes in your browser.",
+  "description": "Frame and print true-size photos for wallets, lockets, ornaments and small keepsakes in your browser.",
   "private": true,
   "homepage": "https://printablememories.app/",
   "repository": "github:Catalyst-Forge-LLC/printable-memories",
   "scripts": {
     "build": "node src/build.cjs ../dist/index.html",
-    "test": "node --test src/layout.test.cjs src/project-zip.test.cjs src/project.test.cjs",
+    "test": "node --test src/framing.test.cjs src/layout.test.cjs src/project-zip.test.cjs src/project.test.cjs",
     "ship:check": "npm test && npm run build && npx --yes cf@1.2.0 deploy dist --dry-run",
     "ship": "npm run ship:check && npx --yes cf@1.2.0 deploy --prebuilt"
   }

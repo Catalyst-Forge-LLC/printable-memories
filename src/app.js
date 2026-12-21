@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id), on=(id,fn)=>$(id).addEventListener('cli
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), wait=()=>new Promise(resolve=>setTimeout(resolve,20));
 const rad=angle=>angle*Math.PI/180, norm=a=>((a+540)%360)-180;
 const unitSize={mm:1,cm:10,in:25.4}, papers={'4':[101.6,152.4],'5':[127,177.8],'10':[100,150],'8':[203.2,254],us:[215.9,279.4],a4:[210,297],a5:[148,210]};
-let unit='mm',shape='oval',ow=31,oh=38,rim=1,portraits=[],pos=0,pageIndex=0,inFrame=false,busy=false,abort=false;
+let unit='in',shape='rect',ow=50.8,oh=76.2,rim=0,portraits=[],pos=0,pageIndex=0,inFrame=false,busy=false,abort=false;
 let sheetOpts=null,restore=null,timer,viewScale=1;
 let projectName='';
 const selected=()=>portraits[pos],fmt=n=>Number((n/unitSize[unit]).toFixed(unit==='in'?5:3));
@@ -43,7 +43,6 @@ addSizes('Square and rectangular prints','rect','in',[
   ['square2','Square',2],['square3','Square',3],['print35','Photo',3.5,5],
   ['print4','Photo',4,6],['print5','Photo',5,7],['print8','Photo',8,10]
 ]);
-$('preset').value='ornament';
 $('offline').hidden=!/^https?:$/.test(location.protocol);
 $('help').setAttribute('aria-label','How it works');
 $('again').setAttribute('aria-label','Start over');
@@ -80,34 +79,180 @@ function ready(){
 }
 on('stop',()=>{abort=true;progress('Finishing this photo…')});
 
-// Source coordinates are always pixels. Scale is millimetres per source pixel.
-// Compute the exact bounding radii of the rotated cut shape in source axes.
-function footprint(a){
-  const {w,h}=dimensions(),c=Math.abs(Math.cos(rad(a))),s=Math.abs(Math.sin(rad(a)));
-  return shape==='rect'?[w*c+h*s,w*s+h*c]:[Math.hypot(w*c,h*s),Math.hypot(w*s,h*c)];
+// Keep source pixel coordinates independent of preview or printer resolution.
+const frame=()=>({shape,ow,oh,rim});
+const {onePerPhoto,zoomLimit}=PrintFraming;
+const minimum=p=>PrintFraming.minimum(p,frame());
+const initial=p=>PrintFraming.initial(p,frame());
+const constrain=p=>PrintFraming.constrain(p,frame());
+
+let startLook='portrait',lookChosen=false,startKey='',queued=null;
+const menu=$('startSize'),turnButton=$('turnSize');
+const copy={
+ close:['One print per face.','Fill the opening with the face and hair. Ideal for small frames.'],
+ portrait:['One print per person.','Leave space around the head and shoulders. A good fit for wallets.'],
+ wide:['One print per person.','Show more of the outfit and surroundings. For head to toe, try Full photo.'],
+ group:['One print per photo.','Frame the faces together. Wide groups may need landscape or white margins.'],
+ full:['One print per photo.','Keep every edge, including feet. White margins may appear if the shapes differ.']
+};
+const modeNames={close:'Close-up',portrait:'Portrait',wide:'Wider',group:'Together',full:'Full photo'};
+const art=document.querySelector('.examples .art'),visual=document.querySelector('.visual');
+// Measurements for the two built-in examples keep the first interaction instant.
+const sampleFaces=[[{cropX:847,cropY:275,cropHeight:425,roll:-13}],
+  [{cropX:360,cropY:306,cropHeight:409,roll:-12},{cropX:776,cropY:417,cropHeight:361,roll:-20},{cropX:1225,cropY:271,cropHeight:430,roll:-14}]];
+const sampleCanvases=[];
+function showLooks(){
+  const mode=startLook;
+  $('lookHint').replaceChildren();
+  const s=document.createElement('strong');s.textContent=copy[mode][0];
+  $('lookHint').append(s,' '+copy[mode][1]);
+  for(const b of $('looks').children)pressed(b,startKey||lookChosen?b.dataset.look===mode:false);
+  if(!startKey&&!lookChosen)$('lookHint').textContent='Pick a size for a suggested crop, or choose a look you like.';
+  const enabled=!!startKey||lookChosen;
+  art.hidden=enabled;visual.hidden=!enabled;
+  if(sampleCanvases.length<2)return;
+  if(enabled){
+    const which=mode==='group'?1:0,source=sampleCanvases[which],faces=sampleFaces[which];
+    const p={source,mode,face:faces[0],faces};
+    initial(p);
+    $('behind').src=samples[which?0:1].src;
+    const {w,h}=dimensions(),aspect=w/h;
+    const slot=$('mock').parentNode;
+    slot.style.width=(Math.min(66,62*aspect)+5)+'%';
+    $('mock').style.aspectRatio=aspect;
+    $('mock').style.borderRadius=shape==='rect'?'0':'50%';
+    $('mock').style.height='auto';
+    $('mock').width=Math.round(900*Math.min(1,aspect));$('mock').height=Math.round(900/Math.max(1,aspect));
+    const c=$('mock').getContext('2d');
+    c.translate(c.canvas.width/2,c.canvas.height/2);
+    const sc=Math.min(c.canvas.width/w,c.canvas.height/h);
+    c.scale(sc,sc);draw(c,p);
+    $('exampleLabel').textContent='Sample · '+modeNames[mode]+(startKey?' · '+label(w,h):'');
+  }
 }
-function minimum(p){
-  const [x,y]=footprint(p.a);
-  return Math.max(x/p.source.width,y/p.source.height)*1.001;
+Promise.all(samples.slice(0,2).map(img=>decode(img,true))).then(list=>{
+  sampleCanvases.push(...list);
+  for(const b of $('looks').children){
+    const m=b.dataset.look,i=m==='group'?1:0,src=sampleCanvases[i],f=sampleFaces[i][0],can=b.querySelector('canvas');
+    can.width=220;can.height=220;
+    const ctx=can.getContext('2d');ctx.translate(110,110);
+    let scale=220/({close:430,portrait:735,wide:1030,group:1470,full:1536}[m]);
+    const x=m==='group'||m==='full'?768:f.cropX,y={close:f.cropY,portrait:373,wide:512,group:430,full:512}[m];
+    ctx.scale(scale,scale);ctx.drawImage(src,-x,-y);
+  }
+  showLooks();
+}).catch(()=>{visual.hidden=true;art.hidden=false});
+for(const b of $('looks').children)b.onclick=()=>{startLook=b.dataset.look;lookChosen=true;showLooks()};
+for(const node of $('preset').children)menu.append(node.cloneNode(true));
+function category(key){
+  if(key==='custom'||key==='ornament')return key;
+  if(presets.get(key)?.shape!=='rect')return 'oval18';
+  return ['mini','wallet','wallet2'].includes(key)?'wallet2':'print4';
 }
-const zoomLimit=p=>Math.max(90,10000/Math.min(p.source.width,p.source.height));
-function constrain(p){
-  const [w,h]=footprint(p.a),min=minimum(p);
-  p.s=clamp(p.s,min,zoomLimit(p)*min);
-  const dx=w/(2*p.s),dy=h/(2*p.s);
-  p.x=clamp(p.x,dx,p.source.width-dx);
-  p.y=clamp(p.y,dy,p.source.height-dy);
+function noteCut(){
+  const d=dimensions();
+  $('cutHint').hidden=!rim&&startKey!=='custom';
+  $('cutHint').textContent='Cut size '+label(d.w,d.h)+(rim?' · Includes '+fmt(rim)+' '+unit+' extra per edge.':'');
 }
-function initial(p){
-  const f=p.face;
-  p.a=f?-Math.round(f.roll*2)/2:0;
-  p.x=f?.cropX??p.source.width/2;
-  p.y=f?.cropY??p.source.height/2;
-  p.s=f?Math.min(shape==='circle'?ow:oh,ow*38/31)/f.cropHeight:minimum(p);
-  p.edit=null;constrain(p);
+function customFields(){
+  $('startUnit').value=unit;$('startShape').value=shape;
+  $('hField').hidden=shape==='circle';
+  for(const [key,n,name] of [['w',ow,shape==='circle'?'Diameter':'Width'],['h',oh,'Height'],['r',rim,'Extra per edge']]){
+    const input=$(key+'Val');input.value=fmt(n);input.min=fmt(key==='r'?0:2);input.max=fmt(key==='r'?40:500);
+    input.required=true;updateText(key+'Text',name+' ('+unit+')');
+  }
 }
+function readCustom(){
+  if(startKey!=='custom')return true;
+  for(const k of ['w','h','r']){
+    if(k==='h'&&shape==='circle')continue;
+    if(!$(k+'Val').checkValidity()){$(k+'Val').reportValidity();return false}
+  }
+  const val=(k,v)=>$(k+'Val').valueAsNumber===fmt(v)?v:$(k+'Val').valueAsNumber*unitSize[unit];
+  ow=val('w',ow);if(shape!=='circle')oh=val('h',oh);rim=val('r',rim);
+  noteCut();showLooks();return true;
+}
+function showOrientation(){
+  const swapped=ow>oh;
+  turnButton.querySelector('span').textContent=swapped?'Portrait':'Landscape';
+  turnButton.setAttribute('aria-label',swapped?'Switch to portrait':'Switch to landscape');
+  // Keep the narrow mobile selector accurate even when the button only shows its icon.
+  for(const opt of menu.options){
+    const p=presets.get(opt.value);
+    if(!p||p.shape!=='rect'||p.w===p.h)continue;
+    const title=opt.text.split(' · ')[0];
+    opt.text=title+' · '+(opt.selected&&swapped?p.h+' × '+p.w:p.w+' × '+p.h)+' '+p.unit;
+  }
+}
+function setStart(key){
+  startKey=menu.value=key;
+  const size=presets.get(key);
+  if(size){unit=size.unit;shape=size.shape;ow=size.w*unitSize[unit];oh=size.h*unitSize[unit];rim=size.rim*unitSize[unit]}
+  else if(!key){unit='in';shape='rect';ow=50.8;oh=76.2;rim=0}
+  $('preset').value=key||'custom';
+  for(const b of $('kinds').children)pressed(b,!!key&&b.dataset.key===category(key));
+  $('customBox').hidden=key!=='custom';menu.hidden=key==='custom';
+  turnButton.hidden=!key||key==='custom'||shape!=='rect'||ow===oh;
+  showOrientation();
+  if(!lookChosen)startLook=shape!=='rect'?'close':category(key)==='print4'?'full':'portrait';
+  if(key==='custom')customFields();
+  noteCut();showLooks();
+}
+for(const b of $('kinds').children)b.onclick=()=>setStart(b.dataset.key);
+menu.onchange=()=>setStart(menu.value);
+turnButton.onclick=()=>{
+  [ow,oh]=[oh,ow];showOrientation();
+  $('preset').value=ow>oh?'custom':startKey;showLooks();
+};
+$('startShape').onchange=()=>{shape=$('startShape').value;if(!lookChosen)startLook=shape==='rect'?'portrait':'close';customFields();noteCut();showLooks()};
+$('startUnit').onchange=()=>{unit=$('startUnit').value;customFields();noteCut();showLooks()};
+for(const k of ['w','h','r'])$(k+'Val').onchange=readCustom;
+function startReady(){
+  if(portraits.length)return true;
+  if(!startKey){notice('Choose a print size first.');menu.focus();try{menu.showPicker?.()}catch{}return false}
+  return readCustom();
+}
+function queuePhotos(files){
+  queued=files;
+  updateText('startLabel',files?'Frame '+files.length+' photo'+(files.length===1?'':'s'):'Choose photos');
+  $('sample').hidden=!!files;
+  $('cancelDrop').hidden=!files;
+}
+on('cancelDrop',()=>{queuePhotos(null);dismiss()});
+function resumeStart(){
+  if(!startReady())return;
+  if(!queued){$('files').click();return}
+  const files=queued;queuePhotos(null);add(files);
+}
+function showChoice(){
+  queuePhotos(null);lookChosen=false;setStart('');
+}
+setStart('');
+$('jumpSize').onclick=()=>{$('preset').scrollIntoView({block:'center'});$('preset').focus({preventScroll:true})};
+$('swapEdit').onclick=()=>{
+  [ow,oh]=[oh,ow];
+  const key=[...presets].find(([,v])=>v.shape===shape&&v.w*unitSize[v.unit]===ow&&v.h*unitSize[v.unit]===oh&&v.rim*unitSize[v.unit]===rim);
+  $('preset').value=key?.[0]||'custom';refreshSize();
+};
+$('perCrop').onchange=()=>{
+  const p=selected(),m=$('perCrop').value;
+  const prev={face:p.face,mode:p.mode,a:p.a,edit:p.edit};
+  p.mode=m;
+  if(!p.face&&p.faces?.length)p.face=p.faces[0];
+  initial(p);select(pos,false);
+  notice(onePerPhoto(m)&&portraits.some(q=>q!==p&&q.source===p.source)?'Only this crop changed. Skip any extra prints you don’t want.':'Changed framing for this print.',()=>{
+    Object.assign(p,prev);fitCrop(p);thumbnails();select(pos,false);
+  });
+};
+
+
 function draw(ctx,p){
   ctx.save();
+  if(onePerPhoto(p.mode)){
+    const d=dimensions();
+    ctx.fillStyle='white';
+    ctx.fillRect(-d.w/2,-d.h/2,d.w,d.h);
+  }
   ctx.rotate(rad(p.a));ctx.scale(p.s,p.s);
   ctx.drawImage(p.source,-p.x,-p.y);ctx.restore();
 }
@@ -168,6 +313,7 @@ function controls(){
   for(const [key,n] of [['ow',ow],['oh',oh],['rim',rim]]){
     $(key).value=fmt(n);$(key).min=fmt(key==='rim'?0:2);$(key).max=fmt(key==='rim'?40:500);
   }
+  $('swapEdit').hidden=shape==='circle'||ow===oh;updateText('sizeEcho',label(w,h));
   updateText('cut',label(w,h));updateText('cut2',label(w,h));
 }
 function thumbnails(){
@@ -197,6 +343,8 @@ function select(index,scroll=true){
   $('skip').title=p.skipped?'Include this portrait on the print sheet':'Keep this portrait but leave it off the print sheet';
   $('skip').classList.toggle('include',p.skipped);
   $('preview').disabled=$('printTab').disabled=!included;
+  $('perCrop').value=p.mode||'close';
+  for(const opt of $('perCrop').options) opt.disabled=!onePerPhoto(opt.value)&&!p.face&&!p.faces?.length;
   updateText('qty',p.qty);$('less').disabled=p.qty<=1;$('more').disabled=p.qty>=99;
   Array.from($('thumbs').children).forEach((item,i)=>item.setAttribute('aria-current',String(i===pos)));
   if(scroll){
@@ -218,7 +366,7 @@ function showEditor(){
   $('clearSamples').hidden=!portraits.some(p=>!p.demo);
   sheetOpts=null;
   if(any)setTab(false);
-  else{$('thumbs').replaceChildren();$('portrait').width=0;$('sheet').width=0;pos=0}
+  else{showChoice();$('thumbs').replaceChildren();$('portrait').width=0;$('sheet').width=0;pos=0}
 }
 function editSettings(){
   for(const key of ['ow','oh','rim']){
@@ -277,20 +425,21 @@ on('skip',()=>{
 function copyCount(delta){selected().qty=clamp(selected().qty+delta,1,99);thumbnails();select(pos)}
 on('less',()=>copyCount(-1));on('more',()=>copyCount(1));
 function extra(){
-  const p={...selected(),face:null,qty:1,skipped:false};
+  const p={...selected(),face:null,mode:"full",qty:1,skipped:false};
   initial(p);portraits.splice(++pos,0,p);view(false);thumbnails();select(pos);
   notice('New crop added. Zoom in and drag to choose another subject.');
 }
 on('clone',extra);on('newcrop',extra);
 on('remove',()=>{
+  const state={unit,shape,ow,oh,rim,key:$('preset').value,mode:startLook};
   const at=pos,[removed]=portraits.splice(pos,1);pos=Math.max(0,Math.min(at,portraits.length-1));
   showEditor();notice('Portrait removed.',()=>{
+    if(!portraits.length){({unit,shape,ow,oh,rim}=state);$('preset').value=state.key;startLook=state.mode}
     fitCrop(removed);portraits.splice(at,0,removed);pos=at;showEditor();
   });
 });
 on('again',()=>dialog('Start over?','This clears the photos and frame settings from this tab. Your original photos and saved files stay on your device.','Start over',()=>{
-  dismiss();portraits=[];sheetOpts=null;projectName='';shape='oval';ow=31;oh=38;rim=1;unit='mm';view(false);
-  $('preset').value='ornament';
+  dismiss();portraits=[];sheetOpts=null;projectName='';view(false);
   for(const id of ['paper','margin','orientation'])$(id).selectedIndex=0;
   showEditor();scrollTo(0,0);
 }));
@@ -354,6 +503,25 @@ async function decode(file,demo=false,workingCopy=false){
 }
 async function add(files,demo=false){
   if(busy||!files.length)return;
+  if(!portraits.length&&!demo&&(!startKey||queued)){
+    queuePhotos([...(queued||[]),...files]);
+    if(!startKey){notice('Photos ready. Choose a print size, then frame your photos.');menu.focus()}
+    return;
+  }
+  if(!startReady())return;
+  if(!portraits.length){
+    $('orientation').selectedIndex=(startKey==='wallet'||startKey==='wallet2')&&ow<oh?1:0;
+    $('paper').value='4';
+    const {w,h}=dimensions(),gap=2*Number($('margin').value);
+    for(const key of ['4','10','5','8','a5','us','a4']){
+      const [a,b]=papers[key];
+      if(Math.min(w,h)+gap<=a&&Math.max(w,h)+gap<=b){
+        $('paper').value=key;
+        if(Math.max(w,h)+gap>a)$('orientation').selectedIndex=w>h?1:0;
+        break;
+      }
+    }
+  }
   dismiss();abort=false;
   const batch=[];let failed=0,manual=0,err=false;
   try{
@@ -366,9 +534,10 @@ async function add(files,demo=false){
         const source=await decode(file,demo);
         let faces=[];
         try{faces=await findPortraits(source)}catch(e){err=true;console.error(e)}
-        if(!faces.length){manual++;faces=[null]}
-        for(const face of faces){
-          const p={source,face,qty:1,demo,skipped:false,sampleIndex:demo?index:null,name:demo?'Sample · '+sampleNames[index]:file.name};
+        const picked=PrintFraming.targets(faces,startLook);
+        if(!faces.length&&startLook!=='full')manual++;
+        for(const {face,mode} of picked){
+          const p={source,face,faces,mode,qty:1,demo,skipped:false,sampleIndex:demo?index:null,name:demo?'Sample · '+sampleNames[index]:file.name};
           initial(p);batch.push(p);
         }
       }catch(e){failed++;console.warn('Unable to decode image',e.name)}
@@ -406,7 +575,7 @@ async function saveProject(name){
   dismiss();progress('Preparing project…');
   try{
     const blob=await MemoryProject.save({
-      portraits,selected:pos,inFrame,
+      portraits,selected:pos,inFrame,startLook,
       frame:{unit,shape,ow,oh,rim,preset:$('preset').value},
       print:{paper:$('paper').value,orientation:$('orientation').selectedIndex,margin:$('margin').value}
     },(i,n)=>progress(i?'Saving photo '+i+' of '+n:'Finishing ZIP…'));
@@ -419,7 +588,7 @@ async function saveProject(name){
 function loadWorkspace(saved,name){
   dismiss();pointers.clear();
   ({unit,shape,ow,oh,rim}=saved.frame);
-  projectName=name;portraits=saved.portraits;pos=saved.selected;
+  startLook=saved.startLook;queued=null;projectName=name;portraits=saved.portraits;pos=saved.selected;
   $('preset').value=saved.frame.preset;
   $('paper').value=saved.print.paper;$('orientation').selectedIndex=saved.print.orientation;
   $('margin').value=saved.print.margin;
@@ -463,9 +632,9 @@ function importFiles(files){
     openProject(files[0]);
   }else add(files);
 }
-for(const button of document.querySelectorAll('.choose'))button.onclick=()=>$('files').click();
+for(const button of document.querySelectorAll('.choose'))button.onclick=resumeStart;
 $('files').onchange=()=>{const files=Array.from($('files').files);$('files').value='';importFiles(files)};
-on('sample',()=>add(samples,true));
+on('sample',()=>{if(startReady()){queued=null;add(samples,true)}});
 on('showSamples',()=>{
   dialog('Sample photos',$('samples'));
   samples.forEach((img,index)=>{

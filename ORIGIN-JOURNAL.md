@@ -20,3 +20,9 @@ The original photos made it all the way from the browser to a physical print. Th
 
 An oval alone loses the image outside its edge. The [project format](src/project.js) keeps one uncropped working image for every source and remembers the edits separately. In an offline test, four generated source images yielded nine editable portraits. A fresh browser session restored those portraits from one ZIP, including a skipped face. Could someone tell at a glance which file to keep for editing and which one to send to a printer? The save dialog and guide now explain the difference.
 
+## 2026-12-20 · A wallet needs a different crop
+
+Making a wallet print meant scrolling past the editor to change the ornament dimensions, then zooming back out. The size changed, but the app still tried to fill the opening with a face. On a phone the first sample started at 231% zoom and still used 175% after switching to a 2 × 3 inch wallet.
+
+We moved “What are you making?” ahead of photo selection. Wallet now suggests a portrait, and the same sample starts at 124% with room for shoulders. The three sample photos yielded five individual prints with Portrait and three with Together. The [framing tests](src/framing.test.cjs) also check the original ornament and a group near the edge of an oval. Can people tell when to use Wider for more surroundings and when to use Full photo to preserve every edge?
+
