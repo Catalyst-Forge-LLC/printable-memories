@@ -114,3 +114,78 @@ test('Paper sizes, shape ratios, counts and margins',()=>{
     catch(e) { e.message+=' '+JSON.stringify(options); throw e; }
   }
 });
+
+function checkPrints(options,orientations) {
+  const {pw,ph,margin,w,h}=options;
+  const items=orientations.map(orientation=>({orientation}));
+  const pages=globalThis.planPrints({...options,items,count:items.length});
+  let index=0;
+  for (const {slots,bar} of pages) {
+    assert.ok(slots.length);
+    if (bar) {
+      assert.ok(Math.min(bar.x,pw-bar.x)>=margin+14-eps);
+      assert.ok(Math.min(bar.y,ph-bar.y)>=margin+4-eps);
+    }
+    for (const [i,slot] of slots.entries()) {
+      const direction=orientations[index++];
+      const swap=direction==='portrait' ? w>h : direction==='landscape' && w<h;
+      assert.deepEqual(slot.turned?[slot.h,slot.w]:[slot.w,slot.h],swap?[h,w]:[w,h]);
+      assert.ok(Math.min(slot.x,pw-slot.x)>=margin+slot.w/2-eps);
+      assert.ok(Math.min(slot.y,ph-slot.y)>=margin+slot.h/2-eps);
+      if (bar) {
+        const x=Math.abs(slot.x-bar.x),y=Math.abs(slot.y-bar.y);
+        assert.ok(distance(x,y,slot.w/2+14,slot.h/2+4,true)>=0.8-eps);
+      }
+      for (const other of slots.slice(0,i)) {
+        const dx=Math.abs(slot.x-other.x),dy=Math.abs(slot.y-other.y);
+        assert.ok(distance(dx,dy,(slot.w+other.w)/2,(slot.h+other.h)/2,true)>=1.5-eps);
+      }
+    }
+  }
+  assert.equal(index,items.length);
+  return pages;
+}
+
+test('Mixed 2 × 3 wallets fit upright together on either 4 × 6 paper orientation',()=>{
+  for (const [pw,ph] of [[101.6,152.4],[152.4,101.6]]) {
+    const wallet={...defaults,pw,ph,w:50.8,h:76.2,shape:'rect'};
+    for (const looks of [[null,'landscape'],['landscape','portrait']]) {
+      const pages=checkPrints(wallet,looks);
+      assert.equal(pages.length,1);
+      assert.ok(pages[0].bar);
+      assert.ok(pages[0].slots.every(slot=>!slot.turned));
+    }
+  }
+});
+
+test('A 2.5 × 3.5 wallet can turn as a unit to save paper without shrinking',()=>{
+  for (const [pw,ph] of [[101.6,152.4],[152.4,101.6]]) {
+    const wallet={...defaults,pw,ph,w:63.5,h:88.9,shape:'rect'};
+    const pages=checkPrints(wallet,['landscape','portrait']);
+    assert.equal(pages.length,1);
+    assert.equal(pages[0].slots.filter(slot=>slot.turned).length,1);
+  }
+});
+
+test('Mixed paper packing preserves order, cutting gaps and calibration clearance',()=>{
+  let seed=205;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(let i=0;i<350;i++){
+    const [pw,ph]=[[101.6,152.4],[152.4,101.6],[210,297],[297,210]][i%4];
+    const margin=random()*15, w=10+random()*(pw-margin*2-10), h=10+random()*(ph-margin*2-10);
+    const options={pw,ph,margin,w,h,shape:'rect',count:2+Math.floor(random()*35)};
+    const looks=Array.from({length:options.count},()=>[null,'landscape','portrait'][Math.floor(random()*3)]);
+    const pages=checkPrints(options,looks);
+    assert.ok(pages.length<=plan(options).length);
+  }
+});
+
+test('Unchanged crops retain existing placement and original no-fit handling',()=>{
+  const items=Array.from({length:9},()=>({}));
+  const pages=globalThis.planPrints({...defaults,items});
+  assert.deepEqual(pages,plan(defaults).map(({slots,bar})=>({
+    slots:slots.map(slot=>({...slot,w:33,h:40,turned:false})),bar
+  })));
+  assert.deepEqual(globalThis.planPrints({...defaults,items,margin:60}),[]);
+  assert.deepEqual(globalThis.planPrints({...defaults,items,count:1}),[]);
+});

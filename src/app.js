@@ -8,7 +8,10 @@ let unit='in',shape='rect',ow=50.8,oh=76.2,rim=0,portraits=[],pos=0,pageIndex=0,
 let sheetOpts=null,restore=null,timer,viewScale=1;
 let projectName='';
 const selected=()=>portraits[pos],fmt=n=>Number((n/unitSize[unit]).toFixed(unit==='in'?5:3));
-const dimensions=()=>({w:ow+2*rim,h:(shape==='circle'?ow:oh)+2*rim,shape});
+function dimensions(p){
+  const {ow,oh}=frame(p);
+  return {w:ow+2*rim,h:(shape==='circle'?ow:oh)+2*rim,shape};
+}
 const label=(w,h)=>fmt(w)+' × '+fmt(h)+' '+unit;
 const updateText=(id,txt)=>{$(id).textContent=txt};
 const pressed=(el,value)=>el.setAttribute('aria-pressed',String(value));
@@ -44,6 +47,7 @@ addSizes('Square and rectangular prints','rect','in',[
   ['print4','Photo',4,6],['print5','Photo',5,7],['print8','Photo',8,10]
 ]);
 $('offline').hidden=!/^https?:$/.test(location.protocol);
+on('offline',()=>{$('offline').download=DownloadNames.make('Printable-Memories-offline','html')});
 $('help').setAttribute('aria-label','How it works');
 $('again').setAttribute('aria-label','Start over');
 $('dialog').setAttribute('aria-labelledby','dlgTitle');
@@ -80,11 +84,11 @@ function ready(){
 on('stop',()=>{abort=true;progress('Finishing this photo…')});
 
 // Keep source pixel coordinates independent of preview or printer resolution.
-const frame=()=>({shape,ow,oh,rim});
+const frame=p=>PrintFraming.oriented({shape,ow,oh,rim},p?.orientation);
 const {onePerPhoto,zoomLimit}=PrintFraming;
-const minimum=p=>PrintFraming.minimum(p,frame());
-const initial=p=>PrintFraming.initial(p,frame());
-const constrain=p=>PrintFraming.constrain(p,frame());
+const minimum=p=>PrintFraming.minimum(p,frame(p));
+const initial=p=>PrintFraming.initial(p,frame(p));
+const constrain=p=>PrintFraming.constrain(p,frame(p));
 
 let startLook='portrait',lookChosen=false,startKey='',queued=null;
 const menu=$('startSize'),turnButton=$('turnSize');
@@ -172,17 +176,22 @@ function readCustom(){
   ow=val('w',ow);if(shape!=='circle')oh=val('h',oh);rim=val('r',rim);
   noteCut();showLooks();return true;
 }
+// Keep the size in both selectors consistent with the current preview.
+function presetLabels(select,landscape){
+  for(const opt of select.options){
+    const p=presets.get(opt.value);
+    if(!p||p.w===p.h)continue;
+    const title=opt.text.split(' · ')[0];
+    const reversed=opt.selected&&landscape!==(p.w>p.h);
+    const text=title+' · '+(reversed?p.h+' × '+p.w:p.w+' × '+p.h)+' '+p.unit;
+    if(opt.text!==text)opt.text=text;
+  }
+}
 function showOrientation(){
   const swapped=ow>oh;
   turnButton.querySelector('span').textContent=swapped?'Portrait':'Landscape';
   turnButton.setAttribute('aria-label',swapped?'Switch to portrait':'Switch to landscape');
-  // Keep the narrow mobile selector accurate even when the button only shows its icon.
-  for(const opt of menu.options){
-    const p=presets.get(opt.value);
-    if(!p||p.shape!=='rect'||p.w===p.h)continue;
-    const title=opt.text.split(' · ')[0];
-    opt.text=title+' · '+(opt.selected&&swapped?p.h+' × '+p.w:p.w+' × '+p.h)+' '+p.unit;
-  }
+  presetLabels(menu,swapped);
 }
 function setStart(key){
   startKey=menu.value=key;
@@ -202,7 +211,7 @@ for(const b of $('kinds').children)b.onclick=()=>setStart(b.dataset.key);
 menu.onchange=()=>setStart(menu.value);
 turnButton.onclick=()=>{
   [ow,oh]=[oh,ow];showOrientation();
-  $('preset').value=ow>oh?'custom':startKey;showLooks();
+  $('preset').value=startKey;showLooks();
 };
 $('startShape').onchange=()=>{shape=$('startShape').value;if(!lookChosen)startLook=shape==='rect'?'portrait':'close';customFields();noteCut();showLooks()};
 $('startUnit').onchange=()=>{unit=$('startUnit').value;customFields();noteCut();showLooks()};
@@ -229,11 +238,44 @@ function showChoice(){
 }
 setStart('');
 $('jumpSize').onclick=()=>{$('preset').scrollIntoView({block:'center'});$('preset').focus({preventScroll:true})};
-$('swapEdit').onclick=()=>{
-  [ow,oh]=[oh,ow];
-  const key=[...presets].find(([,v])=>v.shape===shape&&v.w*unitSize[v.unit]===ow&&v.h*unitSize[v.unit]===oh&&v.rim*unitSize[v.unit]===rim);
-  $('preset').value=key?.[0]||'custom';refreshSize();
+function direction(p){
+  const f=frame(p);
+  return f.ow>f.oh?'landscape':'portrait';
+}
+function orientationControls(){
+  const p=selected();
+  if(!p)return;
+  const {w,h}=dimensions(p),current=direction(p);
+  presetLabels($('preset'),current==='landscape');
+  $('printDirection').hidden=shape==='circle'||ow===oh;
+  for(const b of $('directions').children)pressed(b,b.dataset.direction===current);
+  $('allDirection').disabled=current===direction()&&!portraits.some(q=>q.orientation);
+  updateText('sizeEcho',label(w,h));
+  updateText('cut',label(w,h));
+  // Show the opening in the same order as the selected crop. The physical
+  // size remains common to the whole project.
+  const opening=frame(p);
+  $('ow').value=fmt(opening.ow);$('oh').value=fmt(opening.oh);
+}
+for(const b of $('directions').children)b.onclick=()=>{
+  const p=selected(),choice=b.dataset.direction;
+  if(choice===direction(p))return;
+  dismiss();
+  p.orientation=choice===direction()?null:choice;
+  fitCrop(p);select(pos,false);
 };
+on('allDirection',()=>{
+  const choice=direction(selected());
+  const before={ow,oh,key:$('preset').value,overrides:portraits.map(p=>[p,p.orientation])};
+  if(choice!==direction())[ow,oh]=[oh,ow];
+  for(const p of portraits)p.orientation=null;
+  refreshSize();
+  notice('All prints are now '+choice+'.',()=>{
+    ({ow,oh}=before);$('preset').value=before.key;
+    for(const [p,o] of before.overrides)p.orientation=o;
+    refreshSize();
+  });
+});
 $('perCrop').onchange=()=>{
   const p=selected(),m=$('perCrop').value;
   const prev={face:p.face,mode:p.mode,a:p.a,edit:p.edit};
@@ -249,7 +291,7 @@ $('perCrop').onchange=()=>{
 function draw(ctx,p){
   ctx.save();
   if(onePerPhoto(p.mode)){
-    const d=dimensions();
+    const d=dimensions(p);
     ctx.fillStyle='white';
     ctx.fillRect(-d.w/2,-d.h/2,d.w,d.h);
   }
@@ -262,7 +304,8 @@ function clipPath(ctx,w,h){
   ctx.closePath();
 }
 function renderPortrait(canvas,p,editor=false){
-  const {w,h}=dimensions(),innerH=shape==='circle'?ow:oh;
+  const {ow,oh}=frame(p);
+  const {w,h}=dimensions(p),innerH=shape==='circle'?ow:oh;
   const size=canvas.getBoundingClientRect();
   if(!size.width||!size.height)return;
   const ratio=editor?Math.min(devicePixelRatio||1,3):2;
@@ -302,7 +345,6 @@ function updateFrame(){
   if(current)renderPortrait(current.querySelector('canvas'),p);
 }
 function controls(){
-  const {w,h}=dimensions();
   $('unit').value=unit;
   $('hl').hidden=shape==='circle';
   const suffix=' ('+unit+')';
@@ -313,8 +355,7 @@ function controls(){
   for(const [key,n] of [['ow',ow],['oh',oh],['rim',rim]]){
     $(key).value=fmt(n);$(key).min=fmt(key==='rim'?0:2);$(key).max=fmt(key==='rim'?40:500);
   }
-  $('swapEdit').hidden=shape==='circle'||ow===oh;updateText('sizeEcho',label(w,h));
-  updateText('cut',label(w,h));updateText('cut2',label(w,h));
+  orientationControls();
 }
 function thumbnails(){
   $('thumbs').replaceChildren();
@@ -331,6 +372,7 @@ function select(index,scroll=true){
   if(!portraits.length)return;
   pos=clamp(index,0,portraits.length-1);
   const p=selected();
+  orientationControls();
   const total=portraits.length,included=portraits.filter(item=>!item.skipped).length;
   updateText('position',(p.demo?'Sample ':'Portrait ')+(pos+1)+' of '+total);
   $('prevFace').hidden=$('nextFace').hidden=total<2;
@@ -376,8 +418,16 @@ function editSettings(){
     }
   }
   const parse=(key,prev)=>$(key).valueAsNumber===fmt(prev)?prev:$(key).valueAsNumber*unitSize[unit];
-  const before=[ow,oh,rim];
-  ow=parse('ow',ow);oh=parse('oh',oh);rim=parse('rim',rim);
+  const before=[ow,oh,rim],p=selected(),shown=frame(p);
+  const width=parse('ow',shown.ow),height=parse('oh',shown.oh);
+  if(shown.ow!==ow){
+    ow=height;oh=width;
+    if(width!==height)p.orientation=width>height?'landscape':'portrait';
+  }else{
+    ow=width;oh=height;
+    if(shape!=='circle'&&ow!==oh)p.orientation=null;
+  }
+  rim=parse('rim',rim);
   if(ow!==before[0]||oh!==before[1]||rim!==before[2])$('preset').value='custom';
   refreshSize();
 }
@@ -385,11 +435,12 @@ function fitCrop(p){
   if(!p.edit){initial(p);return}
   // A narrower crop may need to move to fill its corners. Keep the last
   // intentional edit so that trying another size and returning is reversible.
-  const {w,h}=dimensions();
+  const {w,h}=dimensions(p);
   p.x=p.edit.x;p.y=p.edit.y;p.s=p.edit.s*(Math.min(w,h)/p.edit.size);
   constrain(p);
 }
 function refreshSize(){
+  dismiss();
   portraits.forEach(fitCrop);
   controls();thumbnails();select(pos);
 }
@@ -445,7 +496,7 @@ on('again',()=>dialog('Start over?','This clears the photos and frame settings f
 }));
 on('reset',()=>{initial(selected());updateFrame()});
 function change(fn){
-  const p=selected(),{w,h}=dimensions();fn(p);constrain(p);
+  const p=selected(),{w,h}=dimensions(p);fn(p);constrain(p);
   p.edit={x:p.x,y:p.y,s:p.s,size:Math.min(w,h)};updateFrame();
 }
 function turn(d){change(p=>p.a=norm(p.a+d))}
@@ -537,7 +588,7 @@ async function add(files,demo=false){
         const picked=PrintFraming.targets(faces,startLook);
         if(!faces.length&&startLook!=='full')manual++;
         for(const {face,mode} of picked){
-          const p={source,face,faces,mode,qty:1,demo,skipped:false,sampleIndex:demo?index:null,name:demo?'Sample · '+sampleNames[index]:file.name};
+          const p={source,face,faces,mode,orientation:null,qty:1,demo,skipped:false,sampleIndex:demo?index:null,name:demo?'Sample · '+sampleNames[index]:file.name};
           initial(p);batch.push(p);
         }
       }catch(e){failed++;console.warn('Unable to decode image',e.name)}
@@ -579,7 +630,7 @@ async function saveProject(name){
       frame:{unit,shape,ow,oh,rim,preset:$('preset').value},
       print:{paper:$('paper').value,orientation:$('orientation').selectedIndex,margin:$('margin').value}
     },(i,n)=>progress(i?'Saving photo '+i+' of '+n:'Finishing ZIP…'));
-    download(blob,name+'.zip');projectName=name;
+    download(blob,DownloadNames.make(name,'zip'));projectName=name;
     notice('Project ZIP ready. Use Open project to edit it later.');
   }catch(e){
     notice(e instanceof RangeError?'Project too large for one ZIP. Try a smaller group of photos.':'Could not save the project. Your edits are still here.');
@@ -606,7 +657,9 @@ async function openProject(file){
       throw new Error('Unsupported paper settings');
     }
     const f=saved.frame,p=presets.get(f.preset);
-    if(!p||p.shape!==f.shape||p.w*unitSize[p.unit]!==f.ow||p.h*unitSize[p.unit]!==f.oh||p.rim*unitSize[p.unit]!==f.rim){
+    const scale=p&&unitSize[p.unit];
+    const matches=p&&((p.w*scale===f.ow&&p.h*scale===f.oh)||(p.h*scale===f.ow&&p.w*scale===f.oh));
+    if(!matches||p.shape!==f.shape||p.rim*scale!==f.rim){
       f.preset='custom';
     }
   }catch(e){
@@ -617,7 +670,7 @@ async function openProject(file){
     dialog('Can’t open project',msg+(portraits.length?' Your current project is unchanged.':''));
     return;
   }finally{ready()}
-  const name=safeName(file.name),apply=()=>loadWorkspace(saved,name);
+  const name=safeName(DownloadNames.projectBase(file.name)),apply=()=>loadWorkspace(saved,name);
   if(!portraits.length){apply();return}
   dialog('Replace current project?','Opening “'+name+'” will replace the photos and edits in this tab. If you want to keep them, cancel and choose Save project first.','Open project',apply);
   $('cancel').focus();
@@ -670,24 +723,27 @@ function plan(){
   exportStatus();
   const [pw,ph]=$('orientation').selectedIndex?[...papers[$('paper').value]].reverse():papers[$('paper').value];
   const items=portraits.flatMap(p=>p.skipped?[]:Array(p.qty).fill(p));
-  const options={...dimensions(),pw,ph,margin:Number($('margin').value),count:items.length};
-  const pages=planSheets(options);
+  const options={...dimensions(),pw,ph,margin:Number($('margin').value),count:items.length,items};
+  const pages=planPrints(options);
+  const {w,h}=dimensions(items[0]);
+  const mixed=items.some(p=>dimensions(p).w!==w);
+  updateText('cut2',mixed?fmt(w)+' × '+fmt(h)+' and '+label(h,w):label(w,h));
   suggestPaper(options,pages.length);
   pageIndex=clamp(pageIndex,0,Math.max(0,pages.length-1));
-  sheetOpts={...options,pages,items,draw,title:'Printable Memories · Print at 100%'};
+  sheetOpts={...options,pages,draw,title:'Printable Memories · Print at 100%'};
   preview();
 }
 function suggestPaper(options,total){
   const tip=$('fitTip'),rotation=$('orientation').selectedIndex?0:1;
   tip.hidden=true;tip.onclick=null;
   if(total===1)return;
-  const turned=planSheets({...options,pw:options.ph,ph:options.pw}).length;
+  const turned=planPrints({...options,pw:options.ph,ph:options.pw}).length;
   if(turned&&(!total||turned<total)){
     const saved=total-turned;
     tip.textContent='Use '+(rotation?'landscape':'portrait')+(total?' to save '+saved+' sheet'+(saved===1?'':'s'):' to fit this size');
     tip.onclick=()=>{$('orientation').selectedIndex=rotation;pageIndex=0;plan()};
   }else if(!total){
-    const {w,h,margin}=options;
+    const {margin}=options,{w,h}=dimensions(options.items[0]);
     const choices=[];
     for(const option of $('paper').options){
       const [pw,ph]=papers[option.value];
@@ -711,6 +767,7 @@ function preview(){
   updateText('page',n?'Sheet '+(pageIndex+1)+' of '+n:'No fit');
   updateText('paperlabel',$('paper').selectedOptions[0].textContent);
   updateText('summary',items.length+' cutout'+(items.length===1?'':'s'));
+  $('turnNote').hidden=!pages[pageIndex]?.slots.some(slot=>slot.turned);
   updateText('measurement',n&&pages.every(page=>page.bar)?'Check the 1-inch line with a ruler.':'Measure a test cutout with a ruler.');
   $('jpg').lastChild.textContent=n>1?' Save sheet '+(pageIndex+1)+' as JPEG':' Save sheet as JPEG';
   $('pdf').lastChild.textContent=n>1?' Download PDF · '+n+' sheets':' Download PDF';
@@ -724,9 +781,9 @@ for(const id of ['paper','orientation','margin'])$(id).onchange=()=>{pageIndex=0
 on('previous',()=>{pageIndex--;exportStatus();preview()});on('next',()=>{pageIndex++;exportStatus();preview()});
 function atCursor(e){
   if(!sheetOpts?.pages.length)return -1;
-  const {pw,ph,pages,w,h,items}=sheetOpts,box=$('sheet').getBoundingClientRect();
+  const {pw,ph,pages,items}=sheetOpts,box=$('sheet').getBoundingClientRect();
   const u=pw*(e.clientX-box.left)/box.width,v=ph*(e.clientY-box.top)/box.height;
-  const hit=pages[pageIndex].slots.findIndex(({x,y})=>{
+  const hit=pages[pageIndex].slots.findIndex(({x,y,w,h})=>{
     const dx=2*(x-u)/w,dy=2*(y-v)/h;
     return (shape==='rect'?Math.max(Math.abs(dx),Math.abs(dy)):Math.hypot(dx,dy))<=1;
   });
@@ -749,7 +806,8 @@ async function save(kind){
   dismiss();progress('Preparing '+(kind==='jpg'?'JPEG':'PDF')+'…');await wait();
   try{
     const blob=await makePrint({...sheetOpts,kind,pageIndex,progress:(done,total)=>progress('Preparing print · '+done+' of '+total)});
-    download(blob,'Printable-Memories'+(kind==='jpg'&&sheetOpts.pages.length>1?'-'+(pageIndex+1):'')+'.'+kind);
+    const page=kind==='jpg'&&sheetOpts.pages.length>1?'-sheet-'+(pageIndex+1):'';
+    download(blob,DownloadNames.make('Printable-Memories'+page,kind));
     exportStatus(kind);
   }catch(e){exportStatus();notice('Export failed. Try fewer copies or a smaller sheet.');console.error(e)}
   finally{ready()}

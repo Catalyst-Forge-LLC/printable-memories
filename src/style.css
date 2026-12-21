@@ -306,8 +306,15 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:36vh;o
 #quickEdit #perCrop{flex:1}
 #quickEdit>div{display:flex;align-items:center;gap:12px}
 #quickEdit .echo:hover{text-decoration:underline;text-underline-offset:3px}
-#quickEdit #swapEdit{font-size:12px;min-height:37px;padding:0 10px;gap:5px}
-#quickEdit #swapEdit svg{height:15px;width:15px}
+#printDirection>span{color:var(--mute);font-size:13px;font-weight:550}
+#directions button{padding:9px 13px;min-height:36px}
+#directions b{width:11px;height:15px;border-radius:2px}
+#directions [data-direction=landscape] b{width:15px;height:11px}
+#directions [aria-pressed=true]{background:var(--pine);color:white}
+#directions button[aria-pressed=false]:hover{background:#e1e9e0}
+#allDirection{min-height:41px}
+#turnNote{font-weight:550}
+#cut2{overflow-wrap:anywhere}
 #looks canvas{object-fit:cover}
 #looks button:nth-child(n+4) canvas{object-fit:contain}
 #kinds button[aria-pressed=true]{background:var(--pine);color:white}
@@ -336,12 +343,25 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:36vh;o
 .start .cta{justify-content:space-between;gap:12px}
 .start .cta .primary{flex:1;font-size:15px;padding-inline:10px}
 .start .dropcopy{text-align:center;font-size:12px}
-#quickEdit select{max-width:140px}#quickEdit label{font-size:0;gap:0}
+#quickEdit select{max-width:130px}#quickEdit label{font-size:12px;gap:6px}
 #quickEdit>div{gap:6px}#quickEdit .echo{min-height:40px}
-#quickEdit{flex-wrap:nowrap}
+#quickEdit{flex-wrap:wrap}
 #quickEdit .ico{display:none}
 #quickEdit .echo .ico:last-child{display:block;width:12px}
 #quickEdit .echo{gap:3px;white-space:normal;text-align:left}
 }
 @media(max-width:369px){#turnSize span{display:none}}
 @media(max-width:374px){#quickEdit .echo{font-size:12px}#quickEdit select{max-width:116px}.start .cta .plain{font-size:13px}.start .cta .primary{font-size:14px}#lookHint{min-height:4.1em}}
+@media(max-width:880px){
+  #printDirection{order:3;width:100%;justify-content:center}
+}
+@media(max-width:520px){
+  #printDirection>span{display:none}
+  #directions{flex:1;gap:2px}
+  #directions button{font-size:12px;padding:8px 5px;gap:5px}
+  #allDirection{font-size:12px;padding-inline:4px}
+}
+@media(max-width:365px){
+  #directions button{font-size:11.5px;gap:3px;padding-inline:4px}
+  #allDirection{padding:0;font-size:11.5px}
+}

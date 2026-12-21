@@ -11,7 +11,8 @@ const dict={
   PROJECT:read('project-zip.js')+'\n'+read('project.js'),
   SAMPLE:data('vendor/meadow.jpg','image/jpeg'),GROUP:data('vendor/group.jpg','image/jpeg'),SOLO:data('vendor/solo.jpg','image/jpeg'),
   ICON:data('mark.svg','image/svg+xml'),LICENSES:esc(notice),FORGE:data('vendor/forge.svg','image/svg+xml'),
-  LIB:read('vendor/pdf.js'),DETECT:read('face/detector.js'),LAYOUT:read('layout.js'),EXPORT:read('export.js'),APP:read('framing.js')+'\n'+read('app.js')
+  LIB:read('vendor/pdf.js'),DETECT:read('face/detector.js'),LAYOUT:read('layout.js'),EXPORT:read('export.js'),
+  APP:['framing.js','download-names.js','app.js'].map(read).join('\n')
 }
 const source=read('template.html').replace('@@GUIDE@@',()=>read('guide.html')).replace(/{{(\w+)}}/g,(_,name)=>{
  const parts=icons[name].map(([tag,attrs])=>'<'+tag+' '+Object.entries(attrs).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')

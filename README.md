@@ -10,7 +10,7 @@ Another fine free tool made by [Catalyst Forge](https://www.catalystforge.com/).
 
 ## Make a print
 
-1. Choose **Wallet**, **Locket**, **Ornament**, **Photo** or **Custom**. Check the size and orientation of the finished print. The ornament preset adds 1 mm along each edge of a 31 × 38 mm opening for a 33 × 40 mm cutout. Other presets start with zero extra. Print size and **Swap** apply to every print.
+1. Choose **Wallet**, **Locket**, **Ornament**, **Photo** or **Custom**. Check the size and starting orientation. The ornament preset adds 1 mm along each edge of a 31 × 38 mm opening for a 33 × 40 mm cutout. Other presets start with zero extra. Prints share a size and can have different orientations.
 2. Keep the suggested framing or choose another look. Then select **Choose photos**, drop images or **Try samples**. **Add photos** keeps earlier edits and uses the original framing choice for the new batch. **Clear samples** removes only the demo portraits once you add your own. Use **Add another crop** if the detector missed a subject.
 3. Use the arrows or thumbnails to compare portraits. **Skip** leaves a portrait and its copies off the print sheet until you select **Include**. **Remove** deletes just that portrait and offers **Undo**. Drag to position, use the sliders, or tap − and + for one percentage point of zoom or half a degree of rotation. The portrait also supports pinch, wheel, arrow keys, Shift with arrow keys for larger moves, and plus or minus. **View in frame** hides the overlap. Reset returns to the original suggested crop.
 4. Set the copies per portrait, open **Print sheet**, then choose paper, orientation and margins. To adjust a portrait, select it directly on the sheet. Save a PDF of all sheets or a JPEG of the sheet currently shown.
@@ -38,13 +38,19 @@ The framing menu above the editor changes just the selected print. Switching one
 
 The ZIP preserves portrait order, the selected portrait, edits and suggested crops, skipped faces, copies, frame dimensions, units, preset, paper, orientation and margins. It opens in the editor without running face detection again. The ZIP contains one lossless PNG per source used in the project at its working resolution. Keep your original camera files separately.
 
-The current app opens version 1 projects, version 2 framing previews and new version 2 projects. Older projects keep their original crops. New saves include the starting look, each print’s framing and the face positions needed for group crops. Download an updated offline copy before opening a new ZIP in an older offline app.
+The current app opens versions 1, 2 and 3, including the framing preview. Older projects keep their original crops. Projects with individual orientation choices save as version 3. Others still save as version 2. Update your offline copy to open a version 3 ZIP.
+
+Each PDF, JPEG, ZIP and offline app download gets the local date, time and a short code. Reopening a ZIP keeps the project name without accumulating download codes. JPEG filenames include the sheet number for multi-sheet projects.
 
 Use **Save offline app** to download the software itself. Use **Download PDF** or **Save sheet as JPEG** for a finished print.
 
 ## Wallet prints
 
-Choose a wallet preset under **Frame size**. This sets the cut size separately from the paper size in **Print sheet**. With 4 mm margins on 4 × 6 inch paper, the sheet fits the following quantities.
+Choose a wallet preset under **Print size**. Select a print, then use **Portrait** or **Landscape** above the photo. Only that crop and its copies change. **Apply to all** sets that direction for the project, including new photos. Choose **Undo** to restore the previous mix. Circles and squares don’t need orientation controls.
+
+To print one photo both ways, use **Add another crop** and select the other orientation for the new print. **Rotate** straightens the image inside a crop. **Paper orientation** in Print sheet turns the entire sheet.
+
+On 4 × 6 inch paper with 4 mm margins, a 2 × 3 inch portrait and a 3 × 2 inch landscape can sit upright together. For the larger wallet size the planner may turn one print sideways so both fit. Cut along the outlines and turn the finished wallet upright. These are the capacities for a batch of portrait prints using the standard presets.
 
 | Cut size in inches | Portrait paper | Landscape paper |
 | --- | ---: | ---: |
@@ -79,7 +85,8 @@ The output path is relative to `src/`. No npm install is required.
 - `src/framing.js` chooses one crop per face or photo and calculates starting positions and zoom limits. The home examples and editor use the same geometry.
 - `src/project.js` stores a versioned `project.json` and one `photos/N.png` for each working image. `src/project-zip.js` writes standard uncompressed ZIP entries and checks entry names, bounds, headers and CRCs before opening a project. The browser never extracts files to disk.
 - `src/face/detector.js` is a standalone JavaScript implementation with the embedded YuNet March 2023 model. Its original model URL, hash and notice are included. The model is a local face detector. It does not identify individuals.
-- `src/layout.js` calculates sheet positions in millimeters using regular and staggered layouts. It looks for a clear scale bar area and can distribute a partial batch across the same number of sheets to preserve the bar. It never reduces the requested sizes to fit more images.
+- `src/layout.js` calculates sheet positions in millimeters using regular and staggered layouts. Mixed batches also try upright rows and columns. Each slot carries the physical width, height and whether the finished print is turned. The planner looks for a clear scale bar area and never reduces print sizes to fit more images.
+- `src/download-names.js` names each download and restores the base project name from a saved ZIP.
 - `src/export.js` shares preview and print geometry. It writes cut paths, masked portraits and print-size preferences to PDF. A 4 × 6 inch JPEG contains 2,540 × 3,810 pixels at 635 ppi. Larger formats normally use 300 ppi.
 - `src/vendor/` includes the bundled pdf-lib 1.17.1 browser library, Lucide icons, Newsreader and Inter fonts, the Catalyst Forge mark and the generated demo. Third-party notices also appear under **Privacy & credits**.
 

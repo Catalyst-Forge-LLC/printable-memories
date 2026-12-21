@@ -23,10 +23,13 @@
     else ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2);
   }
 
-  function drawPhoto(ctx, { w, h, shape, draw }, item, outline) {
+  function drawPhoto(ctx, { shape, draw }, item, outline, {w,h,turned}) {
     ctx.save();
     frame(ctx, w, h, shape);
     ctx.clip();
+    // A quarter turn packs the finished cutout. Its crop is already framed
+    // for the chosen orientation and must not be recalculated on the sheet.
+    if (turned) ctx.rotate(Math.PI / 2);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     draw(ctx, item);
@@ -48,10 +51,10 @@
     ctx.save();
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, pw, ph);
-    page.slots.forEach(({ x, y }, index) => {
+    page.slots.forEach((slot, index) => {
       ctx.save();
-      ctx.translate(x, y);
-      drawPhoto(ctx, options, items[first + index], true);
+      ctx.translate(slot.x, slot.y);
+      drawPhoto(ctx, options, items[first + index], true, slot.w ? slot : options);
       ctx.restore();
       progress?.(index + 1, page.slots.length);
     });
@@ -132,27 +135,37 @@
   }
 
   async function pdf(options) {
-    const { pw, ph, w, h, shape, pages, items, title, progress } = options;
+    const { pw, ph, shape, pages, items, title, progress } = options;
     const lib = globalThis.PDFLib;
     const doc = await lib.PDFDocument.create();
     if (title) doc.setTitle(title);
     doc.catalog.getOrCreateViewerPreferences().setPrintScaling(lib.PrintScaling.None);
     const font = await doc.embedFont(lib.StandardFonts.Helvetica);
     const ink = lib.grayscale(0.255), edge = lib.grayscale(0.36);
-    const { canvas, ctx } = surface(w, h);
-    const cache = new Map();
+    // Reuse a single raster buffer, including when successive slots change
+    // aspect. A duplicate print may appear upright on one page and turned on another.
+    let buffer = null;
+    const upright = new Map(), rotated = new Map();
     let index = 0;
-    ctx.translate(w / 2, h / 2);
     try {
       for (const sheet of pages) {
         const page = doc.addPage([pt(pw), pt(ph)]);
         for (const slot of sheet.slots) {
           const item = items[index];
+          const physical = slot.w ? slot : options;
+          const { w, h, turned } = physical;
+          const cache = turned ? rotated : upright;
           if (!cache.has(item)) {
+            if (!buffer || buffer.w !== w || buffer.h !== h) {
+              if (buffer) buffer.canvas.width = buffer.canvas.height = 0;
+              buffer = { ...surface(w, h), w, h };
+              buffer.ctx.translate(w / 2, h / 2);
+            }
+            const { canvas, ctx } = buffer;
             // Only embed the printable portion, never the original file or EXIF.
             ctx.fillStyle = 'white';
             ctx.fillRect(-w / 2, -h / 2, w, h);
-            drawPhoto(ctx, options, item, false);
+            drawPhoto(ctx, options, item, false, physical);
             const data = await encode(canvas);
             cache.set(item, await doc.embedJpg(await data.arrayBuffer()));
           }
@@ -180,7 +193,7 @@
       }
       return new Blob([await doc.save()], { type: 'application/pdf' });
     } finally {
-      canvas.width = canvas.height = 0;
+      if (buffer) buffer.canvas.width = buffer.canvas.height = 0;
     }
   }
 

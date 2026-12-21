@@ -26,3 +26,9 @@ Making a wallet print meant scrolling past the editor to change the ornament dim
 
 We moved “What are you making?” ahead of photo selection. Wallet now suggests a portrait, and the same sample starts at 124% with room for shoulders. The three sample photos yielded five individual prints with Portrait and three with Together. The [framing tests](src/framing.test.cjs) also check the original ornament and a group near the edge of an oval. Can people tell when to use Wider for more surroundings and when to use Full photo to preserve every edge?
 
+## 2026-12-20 · Two ways to hold a wallet photo
+
+A portrait of one person and a wider group shot can belong on the same sheet. Sharing the dimensions had also made every print face the same way. We separated the orientation of each crop from the direction the printer feeds the paper.
+
+In a sample PDF on 4 × 6 inch paper, the two cuts measured 2 × 3 and 3 × 2 inches. At the larger wallet size, turning one finished print sideways fit the pair without shrinking either one. The [layout tests](src/layout.test.cjs) check both cases. Downloading the variations also made it useful to give each file its own name. A dated suffix lets the print maker keep several tries and reopen the project without accumulating codes in its name.
+

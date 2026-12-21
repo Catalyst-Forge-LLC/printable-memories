@@ -2,7 +2,7 @@
 // Only explicit data fields round-trip. A restored crop doesn't need to run face detection.
 globalThis.MemoryProject = (() => {
   'use strict';
-  const format='printable-memories', version=2;
+  const format='printable-memories', latestVersion=3;
   const looks=['close','portrait','wide','group','full'];
   const path=i=>'photos/'+(i+1)+'.png';
   const between=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
@@ -17,9 +17,9 @@ globalThis.MemoryProject = (() => {
     return {roll,cropHeight,cropX,cropY};
   }
   function validate(doc){
-    check(doc?.format===format&&(doc.version===1||doc.version===version));
+    check(doc?.format===format&&Number.isInteger(doc.version)&&between(doc.version,1,latestVersion));
     const {photos,portraits,frame,print,selected,inFrame}=doc;
-    if(doc.version===2)check(looks.includes(doc.startLook));
+    if(doc.version>=2)check(looks.includes(doc.startLook));
     check(Array.isArray(photos)&&photos.length&&Array.isArray(portraits)&&portraits.length);
     capacity(photos.length<=100&&portraits.length<=1000);
     check(index(selected,portraits.length)&&typeof inFrame==='boolean');
@@ -34,7 +34,7 @@ globalThis.MemoryProject = (() => {
       const {width,height,name,sampleIndex,faces}=photo;
       check(Number.isInteger(width)&&Number.isInteger(height)&&index(width-1,4096)&&index(height-1,4096)&&width*height<=12504100);
       check(typeof name==='string'&&name.length<=1024&&(sampleIndex===null||index(sampleIndex,3)));
-      if(doc.version===2){
+      if(doc.version>=2){
         check(Array.isArray(faces)&&faces.length<=1000);
         for(const face of faces)validateFace(face);
       }
@@ -45,7 +45,8 @@ globalThis.MemoryProject = (() => {
     for(const row of portraits){
       check(row);
       const {photo,qty,skipped,angle,face,edit,mode}=row;
-      if(doc.version===2)check(looks.includes(mode));
+      if(doc.version>=2)check(looks.includes(mode));
+      if(doc.version>=3)check([null,'portrait','landscape'].includes(row.orientation));
       check(index(photo,photos.length)&&Number.isInteger(qty)&&index(qty-1,99)&&typeof skipped==='boolean');
       check(between(angle,-180,180)&&Number.isInteger(angle*2));
       referenced.add(photo);
@@ -73,6 +74,9 @@ globalThis.MemoryProject = (() => {
 
   async function save({portraits,startLook,selected,inFrame,frame,print},report){
     const sources=new Map(),photos=[];
+    // Keep ordinary projects readable by v2. An older app must not silently
+    // discard a print's orientation and restore it with the wrong crop.
+    const version=portraits.some(p=>p.orientation!=null)?3:2;
     const rows=portraits.map(p=>{
       if(!sources.has(p.source)){
         sources.set(p.source,sources.size);
@@ -80,8 +84,10 @@ globalThis.MemoryProject = (() => {
         photos.push({width:p.source.width,height:p.source.height,name:p.name,
           sampleIndex:p.sampleIndex,faces:p.faces.map(faceData)});
       }
-      return {mode:p.mode,photo:sources.get(p.source),qty:p.qty,skipped:p.skipped,angle:p.a,
+      const row={mode:p.mode,photo:sources.get(p.source),qty:p.qty,skipped:p.skipped,angle:p.a,
         face:p.face===null?null:faceData(p.face),edit:p.edit};
+      if(version===3)row.orientation=p.orientation??null;
+      return row;
     });
     const doc={format,version,startLook,selected,inFrame,frame,print,photos,portraits:rows};
     validate(doc);
@@ -103,7 +109,7 @@ globalThis.MemoryProject = (() => {
   async function open(file,decode,report){
     const entries=await ProjectZip.read(file);
     const doc=JSON.parse(await entries.get('project.json').text());
-    if(doc?.format===format&&Number.isInteger(doc.version)&&doc.version>version){
+    if(doc?.format===format&&Number.isInteger(doc.version)&&doc.version>latestVersion){
       throw new Error('Newer project version');
     }
     validate(doc);
@@ -122,10 +128,10 @@ globalThis.MemoryProject = (() => {
       check(source.width===photo.width&&source.height===photo.height);
       sources.push(source);
     }
-    const portraits=doc.portraits.map(({photo,qty,skipped,angle,face,edit,mode})=>{
+    const portraits=doc.portraits.map(({photo,qty,skipped,angle,face,edit,mode,orientation})=>{
       const {sampleIndex,name,faces}=doc.photos[photo];
       return {mode,faces,source:sources[photo],name,sampleIndex,demo:sampleIndex!==null,
-        qty,skipped,a:angle,face,edit};
+        qty,skipped,a:angle,face,edit,orientation:doc.version>=3?orientation:null};
     });
     return {startLook:doc.startLook,portraits,frame:doc.frame,print:doc.print,selected:doc.selected,inFrame:doc.inFrame};
   }

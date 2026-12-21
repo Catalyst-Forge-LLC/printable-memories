@@ -3,6 +3,16 @@ const assert = require('node:assert/strict');
 test.before(async()=>{await import('./framing.js')});
 
 const frame={ow:50.8,oh:76.2,rim:0,shape:'rect'};
+test('An individual orientation transposes the opening only and does not mutate the default',()=>{
+  const original={...frame,rim:1};
+  assert.deepEqual(PrintFraming.oriented(original,'landscape'),{...original,ow:76.2,oh:50.8});
+  assert.deepEqual(PrintFraming.oriented(original,'portrait'),{...frame,rim:1});
+  assert.equal(PrintFraming.oriented(original,null),original);
+  const circle={...original,shape:'circle'};
+  assert.equal(PrintFraming.oriented(circle,'landscape'),circle);
+  const square={...original,ow:76.2};
+  assert.equal(PrintFraming.oriented(square,'landscape'),square);
+});
 const source={width:2400,height:1800};
 const faces=[{cropX:400,cropY:330,cropHeight:170,roll:-12.8},
              {cropX:690,cropY:365,cropHeight:195,roll:10}];

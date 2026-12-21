@@ -90,7 +90,16 @@
 </div>
 <button class="choose outline">{{ImagePlus}} Add photos</button>
 </div>
-<div id="quickEdit"><div><button class="echo" id="jumpSize" title="Change print size">{{Ruler}} <span id="sizeEcho"></span> {{ChevronRight}}</button><button class="outline" id="swapEdit" title="Swap width and height for all prints" aria-label="Swap print width and height for all prints">{{RotateCw}} Swap</button></div>
+<div id="quickEdit">
+<button class="echo" id="jumpSize" title="Change print size for the whole project">{{Ruler}} <span id="sizeEcho"></span> {{ChevronRight}}</button>
+<div id="printDirection">
+<span>This print</span>
+<div id="directions" class="segments" role="group" aria-label="Orientation of this print and its copies">
+<button data-direction="portrait" aria-pressed="false"><b aria-hidden="true"></b>Portrait</button>
+<button data-direction="landscape" aria-pressed="false"><b aria-hidden="true"></b>Landscape</button>
+</div>
+<button class="plain" id="allDirection" title="Use this orientation for all prints and new photos" aria-label="Apply this orientation to all prints and new photos">Apply to all</button>
+</div>
 <div><label>Framing<select id="perCrop" title="Change framing for this print only" aria-label="Framing for this print"><option value="close">Close-up</option><option value="portrait">Portrait</option><option value="wide">Wider</option><option value="group">Together</option><option value="full">Full photo</option></select></label></div></div><div id="editor" class="panel">
 <div class="bench">
 <div class="benchhead">
@@ -159,11 +168,12 @@
 <div class="side">
 <div class="row"><h2>Print settings</h2><button id="back" class="plain">{{ArrowLeft}} Edit</button></div>
 <label>Paper size<select id="paper"><option value="4">4 × 6 in · Photo</option><option value="5">5 × 7 in · Photo</option><option value="10">10 × 15 cm · Photo</option><option value="8">8 × 10 in · Photo</option><option value="us">US Letter · 8.5 × 11 in</option><option value="a4">A4 · 210 × 297 mm</option><option value="a5">A5 · 148 × 210 mm</option></select></label>
-<div class="dims"><label>Orientation<select id="orientation"><option>Portrait</option><option>Landscape</option></select></label><label>Margins<select id="margin"><option value="4">4 mm</option><option value="6.35">¼ inch</option><option value="12.7">½ inch</option><option value="15">15 mm</option></select></label></div>
+<div class="dims"><label>Paper orientation<select id="orientation"><option>Portrait</option><option>Landscape</option></select></label><label>Margins<select id="margin"><option value="4">4 mm</option><option value="6.35">¼ inch</option><option value="12.7">½ inch</option><option value="15">15 mm</option></select></label></div>
 <button class="plain" id="fitTip" hidden></button>
 <div class="row cut"><span>{{Scissors}} Cut size</span><strong id="cut2"></strong></div>
 <div id="instructions">
 <b id="printStatus" role="status">Print at Actual Size (100%)</b>
+<p id="turnNote" hidden>Some prints are sideways to fit the paper. Turn them upright after cutting.</p>
 <p>Turn off “Fit to page” and borderless enlargement. <span id="measurement"></span> Cut along the outlines.</p>
 </div>
 <div class="downloads"><button class="primary wide" id="pdf">{{Download}} Download PDF</button>
@@ -185,6 +195,7 @@
 <template id="saveGuide">
 <label class="nameField">Project name<span><input id="projectName" type="text" maxlength="90" autocomplete="off" spellcheck="false" autofocus><b>.zip</b></span></label>
 <p id="projectSummary"></p>
+<p>Each download adds the date, time and a short code to your file name.</p>
 <p>Use <b>Open project</b> to edit this ZIP later. You can also drop it onto the page without unzipping it.</p>
 <p class="privateZip">{{LockKeyhole}}<span><b>Keep the ZIP private.</b> It includes uncropped photos, even when you skip a face. Nothing is uploaded.</span></p>
 </template>

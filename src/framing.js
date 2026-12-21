@@ -3,6 +3,13 @@
 globalThis.PrintFraming = (() => {
   'use strict';
   const onePerPhoto = mode => mode === 'group' || mode === 'full';
+  // The print can be turned independently of both the camera and the paper.
+  // A square or circle temporarily ignores the choice without losing it.
+  function oriented(frame,orientation){
+    const {ow,oh,shape}=frame;
+    if(!orientation||ow===oh||shape==='circle'||(ow>oh)===(orientation==='landscape'))return frame;
+    return {...frame,ow:oh,oh:ow};
+  }
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(x,hi));
   const zoomLimit = p => Math.max(90,10000/Math.min(p.source.width,p.source.height));
 
@@ -87,5 +94,5 @@ globalThis.PrintFraming = (() => {
     if(!faces.length)return [{face:null,mode:'full'}];
     return (onePerPhoto(mode)?faces.slice(0,1):faces).map(face=>({face,mode}));
   }
-  return {onePerPhoto,targets,initial,minimum,constrain,zoomLimit};
+  return {onePerPhoto,targets,oriented,initial,minimum,constrain,zoomLimit};
 })();

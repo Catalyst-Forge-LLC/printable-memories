@@ -180,3 +180,109 @@ globalThis.planSheets = function planSheets({pw, ph, w, h, shape, margin, count}
   }
   return pages;
 };
+
+// Items are in print order, with skipped crops removed and copies expanded.
+// A turned slot rotates the complete finished print, never the crop inside it.
+globalThis.planPrints = function planPrints(options) {
+  const {pw,ph,w,h,shape,margin,items}=options;
+  if (!Array.isArray(items) || !items.length || (options.count!=null && options.count!==items.length)) return [];
+  const count=items.length;
+  if (![pw,ph,w,h,margin].every(Number.isFinite) || Math.min(pw,ph,w,h)<=0 || margin<0) return [];
+  const reversed=items.map(item=>w!==h && (
+    item.orientation==='landscape' ? w<h : item.orientation==='portrait' && w>h));
+  const nReversed=reversed.filter(Boolean).length;
+
+  // The original grids also make efficient fallback plans for mixed prints.
+  // Keeping the slot shape uniform preserves staggered ovals and tight rulers.
+  function grid(flip) {
+    const width=flip?h:w, height=flip?w:h;
+    const pages=globalThis.planSheets({...options,w:width,h:height,count});
+    let i=0;
+    for (const page of pages) for (const slot of page.slots) {
+      slot.w=width;
+      slot.h=height;
+      slot.turned=reversed[i++]!==flip;
+    }
+    return pages;
+  }
+  if (!nReversed) return grid(false);
+
+  // Try consecutive upright rows and columns. All dimensions stay in mm.
+  // A row may grow taller as prints are added. Finish it before placing it.
+  const gap=1.5, tol=1e-8;
+  function upright(flip) {
+    const across=(flip?ph:pw)-2*margin, down=(flip?pw:ph)-2*margin;
+    const pages=[];
+    let rows=[],used=0;
+    function finish() {
+      const slots=[];
+      let v=(down-used)/2+margin;
+      for (const row of rows) {
+        let u=(across-row.width)/2+margin;
+        for (const {width,height} of row.entries) {
+          const a=u+width/2, b=v+row.height/2;
+          slots.push({x:flip?b:a,y:flip?a:b,w:flip?height:width,h:flip?width:height,turned:false});
+          u+=width+gap;
+        }
+        v+=row.height+gap;
+      }
+      // Reserve a 28 × 8 mm ruler above the prints if it fits. Only shift
+      // by the extra space needed. The bottom margin must remain intact.
+      let top=ph,bottom=0;
+      for (const slot of slots) {
+        top=Math.min(top,slot.y-slot.h/2);
+        bottom=Math.max(bottom,slot.y+slot.h/2);
+      }
+      let bar=null;
+      if (pw-2*margin>=28 && ph-2*margin-(bottom-top)>=9-tol) {
+        const shift=Math.max(0,margin+9-top);
+        for (const slot of slots) slot.y+=shift;
+        bar={x:pw/2,y:margin+4};
+      }
+      pages.push({slots,bar});
+      rows=[]; used=0;
+    }
+    for (const swapped of reversed) {
+      const width=swapped!==flip?h:w, height=swapped!==flip?w:h;
+      if (width>across+tol || height>down+tol) return [];
+      let row=rows[rows.length-1];
+      if (row && row.width+gap+width>across+tol) row=null;
+      const extra=row ? Math.max(0,height-row.height) : height+(used?gap:0);
+      if (used+extra>down+tol) {
+        finish();
+        row=null;
+      }
+      if (!row) {
+        if (used) used+=gap;
+        row={width:0,height:0,entries:[]};
+        rows.push(row);
+      }
+      used+=Math.max(0,height-row.height);
+      row.height=Math.max(height,row.height);
+      row.width+=width+(row.width?gap:0);
+      row.entries.push({width,height});
+    }
+    finish();
+    return pages;
+  }
+
+  // Minimize sheets first, then turns. Prefer rulers when costs are equal.
+  let best=[],turns=Infinity,bars=0;
+  function consider(pages,turned) {
+    if (!pages.length) return;
+    const nBars=pages.reduce((n,p)=>n+Number(!!p.bar),0);
+    if (!best.length || pages.length<best.length || (pages.length===best.length &&
+        (turned<turns || (turned===turns && nBars>bars)))) {
+      best=pages;
+      turns=turned;
+      bars=nBars;
+    }
+  }
+  consider(grid(false),nReversed);
+  consider(grid(true),count-nReversed);
+  if (shape==='rect' && nReversed<count) {
+    consider(upright(false),0);
+    consider(upright(true),0);
+  }
+  return best;
+};
