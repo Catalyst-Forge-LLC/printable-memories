@@ -16,6 +16,22 @@ Another fine free tool made by [Catalyst Forge](https://www.catalystforge.com/).
 4. Set the copies per portrait, open **Print sheet**, then choose paper, orientation and margins. To adjust a portrait, select it directly on the sheet. Save a PDF of all sheets or a JPEG of the sheet currently shown.
 5. Choose the matching paper in the print dialog. Print the PDF at **Actual Size (100%)** with fitting and automatic borderless enlargement off. Verify the one-inch scale mark when present, or measure a test cutout. Widen margins if your printer clips the edges. Cut on the outlines.
 
+## Find a size
+
+The size menu on the opening screen and **Preset** in the editor share the same choices. **Locket** takes you to oval frames. Scroll down for inch ovals and round inserts. **Photo** covers rectangular and square prints. The orientation button swaps the width and height of an oval or rectangle before you add photos.
+
+| Shape | Sizes |
+| --- | --- |
+| Oval, inches | ½ × ¾, ⅝ × ⅞, ¾ × 1, 1 × 1¼, 1 × 1½, 1¼ × 1½, 1¼ × 1¾, 1½ × 2, 2 × 2½, 2 × 3, 2½ × 3½ |
+| Oval, millimeters | 10 × 14, 13 × 18, 15 × 20, 18 × 25, 20 × 25, 25 × 35, 30 × 40, plus the ornament |
+| Round, inches | ½, ¾, 1, 1¼, 1½, 1¾, 2, 2¼, 2½, 3 |
+| Round, millimeters | 12, 15, 20, 25, 30, 40, 50 |
+| Square, inches per side | 2, 3, 4, 5, 8 |
+| Photo, inches | 3 × 4, 3½ × 5, 4 × 5, 4 × 6, 5 × 7, 6 × 8, 8 × 10 |
+| Photo, centimeters | 9 × 13, 10 × 15, 13 × 18, 15 × 20 |
+
+Measure the actual opening of your frame. The size menu uses fractions for inch ovals and circles, while the editable fields use decimal values. For example, ¾ × 1 inch is 0.75 × 1 inch or 19.05 × 25.4 mm. Use **Custom** if the dimensions you need are different. The paper needs room for the cutout and margins, so a 10 × 15 cm print starts on a larger sheet.
+
 ## Pick a starting crop
 
 | Framing | Starting result |
@@ -96,6 +112,7 @@ npm test
 The output path is relative to `src/`. No npm install is required.
 
 - `src/template.html`, `src/style.css`, `src/mark.svg` and `src/app.js` contain the interface and interactions. The help dialog uses `src/guide.html` and `src/guide.css`.
+- `src/presets.js` holds the print sizes, unit conversions, menu labels and suggested paper for each new project. Preset keys persist in project ZIPs.
 - `src/framing.js` chooses one crop per face or photo and calculates starting positions and zoom limits. The home examples and editor use the same geometry.
 - `src/project.js` stores a versioned `project.json` and one `photos/N.png` for each working image. `src/project-zip.js` writes standard uncompressed ZIP entries and checks entry names, bounds, headers and CRCs before opening a project. The browser never extracts files to disk.
 - `src/face/detector.js` is a standalone JavaScript implementation with the embedded YuNet March 2023 model. Its original model URL, hash and notice are included. The model is a local face detector. It does not identify individuals.

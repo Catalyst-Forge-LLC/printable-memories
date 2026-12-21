@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id), on=(id,fn)=>$(id).addEventListener('click',fn);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), wait=()=>new Promise(resolve=>setTimeout(resolve,20));
 const rad=angle=>angle*Math.PI/180, norm=a=>((a+540)%360)-180;
-const unitSize={mm:1,cm:10,in:25.4}, papers={'4':[101.6,152.4],'5':[127,177.8],'10':[100,150],'8':[203.2,254],us:[215.9,279.4],a4:[210,297],a5:[148,210]};
+const {unitSize,papers,presets}=PrintSizes;
 let unit='in',shape='rect',ow=50.8,oh=76.2,rim=0,portraits=[],pos=0,pageIndex=0,inFrame=false,busy=false,abort=false;
 let sheetOpts=null,restore=null,timer,viewScale=1;
 let projectName='';
@@ -20,33 +20,15 @@ $('cameo').src=$('example').src;
 $('sampleMeadow').src=$('example').src;
 const samples=[$('sampleMeadow'),$('sampleGroup'),$('sampleSolo')];
 const sampleNames=['Meadow','At the park','In the garden'];
-// Sizes are expressed in the units printed in the menu. Only the ornament has an overlap.
-const presets=new Map();
-function addSizes(group,shape,unit,rows){
-  const list=document.createElement('optgroup');list.label=group;
-  for(const [key,name,w,h=w,rim=0] of rows){
-    presets.set(key,{shape,unit,w,h,rim});
-    const size=shape==='circle'?w:w+' × '+h;
-    list.append(new Option(name+' · '+size+' '+unit,key));
+// The home and editor menus share the same preset definitions.
+for(const [key,size] of presets){
+  let group=$('preset').lastElementChild;
+  if(group.label!==size.group){
+    group=document.createElement('optgroup');group.label=size.group;
+    $('preset').append(group);
   }
-  $('preset').append(list);
+  group.append(new Option(PrintSizes.label(size),key));
 }
-addSizes('Wallet prints','rect','in',[
-  ['mini','Mini wallet',1.75,2.5],['wallet2','Wallet',2,3],['wallet','Wallet',2.5,3.5]
-]);
-addSizes('Oval frames','oval','mm',[
-  ['ornament','Ornament',31,38,1],['oval13','Oval',13,18],['oval18','Oval',18,25],['oval30','Oval',30,40]
-]);
-addSizes('Round frames (mm)','circle','mm',[
-  ['circle20','Circle',20],['circle25','Circle',25],['circle30','Circle',30]
-]);
-addSizes('Round frames (in)','circle','in',[
-  ['round1','Circle',1],['round15','Circle',1.5],['round2','Circle',2]
-]);
-addSizes('Square and rectangular prints','rect','in',[
-  ['square2','Square',2],['square3','Square',3],['print35','Photo',3.5,5],
-  ['print4','Photo',4,6],['print5','Photo',5,7],['print8','Photo',8,10]
-]);
 $('offline').hidden=!/^https?:$/.test(location.protocol);
 on('offline',()=>{$('offline').download=DownloadNames.make('Printable-Memories-offline','html')});
 $('help').setAttribute('aria-label','How it works');
@@ -130,7 +112,7 @@ function showLooks(){
   const canOrient=!!startKey&&onePerPhoto(mode)&&shape!=='circle'&&ow!==oh;
   $('orientChoice').hidden=!canOrient;
   $('startAuto').checked=autoOrient;
-  turnButton.hidden=!startKey||startKey==='custom'||shape!=='rect'||ow===oh||(canOrient&&autoOrient);
+  turnButton.hidden=!startKey||startKey==='custom'||shape==='circle'||ow===oh||(canOrient&&autoOrient);
   $('lookHint').replaceChildren();
   const s=document.createElement('strong');s.textContent=copy[mode][0];
   $('lookHint').append(s,' '+copy[mode][1]);
@@ -206,9 +188,7 @@ function presetLabels(select,landscape){
   for(const opt of select.options){
     const p=presets.get(opt.value);
     if(!p||p.w===p.h)continue;
-    const title=opt.text.split(' · ')[0];
-    const reversed=opt.selected&&landscape!==(p.w>p.h);
-    const text=title+' · '+(reversed?p.h+' × '+p.w:p.w+' × '+p.h)+' '+p.unit;
+    const text=PrintSizes.label(p,opt.selected&&landscape);
     if(opt.text!==text)opt.text=text;
   }
 }
@@ -236,7 +216,7 @@ menu.onchange=()=>setStart(menu.value);
 turnButton.onclick=()=>{
   autoOrient=false;
   [ow,oh]=[oh,ow];showOrientation();
-  $('preset').value=startKey;showLooks();
+  $('preset').value=startKey;noteCut();showLooks();
 };
 $('startShape').onchange=()=>{shape=$('startShape').value;if(!lookChosen)startLook=shape==='rect'?'portrait':'close';customFields();noteCut();showLooks()};
 $('startUnit').onchange=()=>{unit=$('startUnit').value;customFields();noteCut();showLooks()};
@@ -780,17 +760,9 @@ async function add(files,demo=false){
   }
   if(!startReady())return;
   if(!portraits.length){
-    $('orientation').selectedIndex=(startKey==='wallet'||startKey==='wallet2')&&ow<oh?1:0;
-    $('paper').value='4';
-    const {w,h}=dimensions(),gap=2*Number($('margin').value);
-    for(const key of ['4','10','5','8','a5','us','a4']){
-      const [a,b]=papers[key];
-      if(Math.min(w,h)+gap<=a&&Math.max(w,h)+gap<=b){
-        $('paper').value=key;
-        if(Math.max(w,h)+gap>a)$('orientation').selectedIndex=w>h?1:0;
-        break;
-      }
-    }
+    const {w,h}=dimensions();
+    const {paper,landscape}=PrintSizes.paperFor(startKey,w,h,Number($('margin').value));
+    $('paper').value=paper;$('orientation').selectedIndex=landscape?1:0;
   }
   dismiss();abort=false;
   const batch=[];let failed=0,manual=0,err=false;
