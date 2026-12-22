@@ -19,11 +19,15 @@
 <header><div class="wrap top">
 <div class="brand"><img src="@@ICON@@" width="42" height="44" alt="">Printable <em>Memories</em></div>
 <div class="headtools">
-<div class="projectTools">
-<button id="openProject" class="plain" title="Open a Printable Memories ZIP">{{FolderOpen}} Open project</button>
-<button id="saveProject" class="plain" title="Download this project as a ZIP" hidden>{{Save}} Save project</button>
+<div class="projectTools" id="projectTools">
+<button id="projectButton" class="outline" aria-expanded="false" aria-controls="projectActions" hidden>{{FolderOpen}} Project {{ChevronRight}}</button>
+<div id="projectActions">
+<button id="openProject" class="plain" aria-label="Open project" title="Open a Printable Memories ZIP">{{FolderOpen}} <span>Open project<small>Continue from a saved ZIP</small></span></button>
+<button id="saveProject" class="plain" aria-label="Save project" title="Download this project as a ZIP" hidden>{{Save}} <span>Save project<small>Download an editable ZIP</small></span></button>
+<button id="again" class="plain" hidden>{{RotateCcw}} <span>Start over<small>Clear photos and edits</small></span></button>
 </div>
-<button id="again" class="plain" hidden>{{RotateCcw}} Start over</button><button class="plain" id="help">{{CircleHelp}} <span>How it works</span></button></div>
+</div>
+<button class="plain" id="help">{{CircleHelp}} <span>How it works</span></button></div>
 </div></header>
 <input type="file" id="projectFile" accept=".zip,application/zip,application/x-zip-compressed" hidden>
 <input type="file" multiple id="files" accept="image/jpeg,image/png,image/webp,image/avif,image/bmp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.avif,.bmp,.heic,.heif" hidden>
@@ -33,7 +37,7 @@
 <div class="start">
 <h1>What are you <em>making?</em></h1>
 <p class="introcopy">Make true-size prints at home. Your photos stay on this device.</p>
-<div class="heading"><h2>Print size</h2><span>Choose paper later</span></div>
+<div class="heading"><h2>Print size</h2><span id="paperHint">Choose paper later</span></div>
 <div id="kinds" class="segments" role="group" aria-label="Type of print">
 <button data-key="wallet2">Wallet</button><button data-key="oval18">Locket</button><button data-key="ornament">Ornament</button><button data-key="print4">Photo</button><button data-key="custom">Custom</button>
 </div>
@@ -56,6 +60,7 @@
 <label id="orientChoice" class="autoChoice" hidden><input type="checkbox" id="startAuto" checked>Automatically choose portrait or landscape</label>
 <div class="cta"><button class="primary choose" id="startButton">{{ImagePlus}} <span id="startLabel">Choose photos</span></button><button class="plain" id="cancelDrop" hidden>Clear photos</button><button id="sample" class="plain">Try samples {{ArrowRight}}</button></div>
 <p class="dropcopy" id="dropHelp">Or drop photos here <span>·</span> JPG, HEIC, PNG, WebP</p>
+<div id="remembered" hidden><span id="savedHere">Saved on this device</span><button class="plain" id="resetPreferences">{{RotateCcw}} Reset preferences</button></div>
 </div>
 <div class="examples">
 <div class="art" aria-hidden="true">
@@ -84,13 +89,20 @@
 
 <section id="studio" hidden>
 <div class="studiohead">
-<div class="tabs"><button id="editTab" aria-pressed="true">{{Crop}} Frame photos</button><button id="printTab" aria-pressed="false">{{Printer}} Print sheet</button></div>
+<div class="modeTabs" role="tablist" aria-label="Photo printing steps">
+<button id="editTab" role="tab" aria-selected="true" aria-controls="framing"><span aria-hidden="true">1</span>{{Crop}} Frame photos</button>
+<button id="printTab" role="tab" aria-selected="false" aria-controls="printing" tabindex="-1"><span aria-hidden="true">2</span>{{Printer}} Print sheet</button>
+</div>
+<div class="photoTools" role="group" aria-label="Project photos">
+<span id="photoCount"></span>
 <div id="sampleTools" hidden>
 <button id="showSamples" class="plain"><span class="sampleStack" aria-hidden="true"><img alt="" id="sampleMeadow"><img alt="" id="sampleGroup" src="@@GROUP@@"><img alt="" id="sampleSolo" src="@@SOLO@@"></span>View samples</button>
 <button id="clearSamples" class="plain" hidden>{{X}} Clear samples</button>
 </div>
 <button class="choose outline">{{ImagePlus}} Add photos</button>
 </div>
+</div>
+<div id="framing" role="tabpanel" aria-labelledby="editTab">
 <div id="quickEdit">
 <button class="echo" id="jumpSize" title="Change print size for the whole project">{{Ruler}} <span id="sizeEcho"></span> {{ChevronRight}}</button>
 <div id="printDirection">
@@ -113,6 +125,7 @@
 <button class="viewbtn" id="view" aria-pressed="false">{{Eye}} <span>View in frame</span></button></div>
 <div class="stage" id="stage"><canvas id="portrait" tabindex="0" aria-label="Move photo by dragging or using the arrow keys. Use plus or minus to zoom."></canvas></div>
 <div class="portraitBar">
+<button class="viewbtn" id="movePhoto" aria-controls="portrait" aria-pressed="false" hidden>{{Move}}{{Check}} <span>Move photo</span></button>
 <div class="panhelp" id="panhelp">{{Move}} Drag to position <span>· &nbsp;Scroll or pinch to zoom</span></div>
 <span id="skipState" hidden role="status">Skipped for printing</span>
 <div class="portraitActions">
@@ -166,14 +179,15 @@ Light &amp; color<span id="toneState">Original</span>{{ChevronRight}}</button>
 <div class="row"><span id="collection"></span><button class="plain" id="newcrop">{{ScanFace}} Add another crop</button></div>
 <div class="thumbs" id="thumbs"></div>
 </div>
-<div id="printing" class="panel" hidden>
+</div>
+<div id="printing" class="panel" role="tabpanel" aria-labelledby="printTab" hidden>
 <div class="bench">
 <div class="benchhead"><span id="paperlabel"></span><span id="summary"></span></div>
 <div class="stage" id="paperstage"><canvas id="sheet" aria-label="Preview of the current print sheet"></canvas><p id="nofit" hidden>These cutouts are too large for the paper. Choose a larger sheet or reduce the frame size.</p></div>
 <div class="pagebar"><button class="icon" id="previous" aria-label="Previous sheet">{{ChevronLeft}}</button><span id="page"></span><button class="icon" id="next" aria-label="Next sheet">{{ChevronRight}}</button><span id="pickhint">Select a photo to adjust</span></div>
 </div>
 <div class="side">
-<div class="row"><h2>Print settings</h2><button id="back" class="plain">{{ArrowLeft}} Edit</button></div>
+<div class="row"><h2>Print settings</h2><button id="back" class="plain">{{ArrowLeft}} Frame photos</button></div>
 <div id="sheetModes" class="segments" role="group" aria-label="Sheet type">
 <button id="allPrints" aria-pressed="true">{{Printer}} All prints</button>
 <button id="testFit" aria-pressed="false">{{Ruler}} Test fit</button>
@@ -262,7 +276,8 @@ Light &amp; color<span id="toneState">Original</span>{{ChevronRight}}</button>
 <p>Use <b>Open project</b> to edit this ZIP later. You can also drop it onto the page without unzipping it.</p>
 <p class="privateZip">{{LockKeyhole}}<span><b>Keep the ZIP private.</b> It includes uncropped photos, even when you skip a face. Nothing is uploaded.</span></p>
 </template>
-<template id="credits"><a class="forgelink" href="https://catalystforge.com/tools/" target="_blank" rel="noopener noreferrer"><img width="96" height="50" src="@@FORGE@@" alt="Catalyst Forge">Explore our other tools {{ArrowUpRight}}</a><p>Your images are processed in this tab, including face detection. The app has no accounts, tracking, or uploads. Closing or reloading clears the workspace. Saved files stay on your device.</p>
+<template id="credits"><a class="forgelink" href="https://catalystforge.com/tools/" target="_blank" rel="noopener noreferrer"><img width="96" height="50" src="@@FORGE@@" alt="Catalyst Forge">Explore our other tools {{ArrowUpRight}}</a><p>Your images are processed in this tab, including face detection. The app has no accounts, tracking, or uploads. Closing or reloading clears the photos and edits from this tab.</p>
+<p>This browser remembers your print size, paper choice, units and starting framing. It never saves photos, file names or face data in browser storage. Use <b>Reset preferences</b> on the start screen to forget these settings. Files you download stay on your device.</p>
 <p>Printable Memories is a free project by <a href="https://catalystforge.com/tools/" target="_blank" rel="noopener noreferrer">Catalyst Forge</a>. All three sample photos are AI-generated. Your own images are cropped and rotated without generative edits.</p>
 <p>Tips are optional. The coffee link opens Buy Me a Coffee in a new tab. Your photos and print settings stay here.</p>
 <details><summary>Software, type and model licenses</summary><pre>@@LICENSES@@</pre></details></template>

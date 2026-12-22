@@ -48,3 +48,9 @@ A4 brought up another ambiguity. It could be the paper in the printer or the fin
 
 Could someone start with the HEIC already in their camera roll and keep the entire job offline? The file picker used to exclude those photos. Chrome opened two HEIC versions of the built-in samples with the network disabled, found four faces and reopened the edited project from its ZIP. The [local decoder](src/heic/README.md) also had to respect the rotation stored in the photo. A tiled test pattern made that easy to see. Its blue corner landed at the top left of the portrait, just where it belonged.
 
+## 2026-12-21 · Getting past the photo
+
+Trying to reach the controls on a phone kept moving the picture. In a touch test at two phone widths, a swipe through the middle changed the crop and left the page exactly where it started. The same swipe now scrolls past the picture with the crop intact. **Move photo** gives that gesture back to the editor until **Done**.
+
+The top controls had a similar ambiguity. Opening a saved project, adding photos and going to the print sheet looked like competing actions. **Project** now groups the file actions, and two numbered tabs show where you are. The browser can [remember the setup](src/preferences.js) for the next batch without keeping a single picture. An editable ZIP still carries its own settings.
+

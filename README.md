@@ -12,9 +12,11 @@ Another fine free tool made by [Catalyst Forge](https://catalystforge.com/tools/
 
 1. Choose **Wallet**, **Locket**, **Ornament**, **Photo** or **Custom**. Check the size and starting orientation. The ornament preset adds 1 mm along each edge of a 31 × 38 mm opening for a 33 × 40 mm cutout. Other presets start with zero extra. Prints share a size and can have different orientations.
 2. Keep the suggested framing or choose another look. Then select **Choose photos**, drop images or **Try samples**. **Add photos** keeps earlier edits and uses the original framing choice for the new batch. **Clear samples** removes only the demo portraits once you add your own. Use **Add another crop** if the detector missed a subject.
-3. Use the arrows or thumbnails to compare portraits. **Skip** leaves a portrait and its copies off the print sheet until you select **Include**. **Remove** deletes just that portrait and offers **Undo**. Drag to position, use the sliders, or tap − and + for one percentage point of zoom or half a degree of rotation. The portrait also supports pinch, wheel, arrow keys, Shift with arrow keys for larger moves, and plus or minus. **View in frame** hides the overlap. Reset returns to the original suggested crop.
+3. In **Frame photos**, use the arrows or thumbnails to compare portraits. **Skip** leaves a portrait and its copies off the print sheet until you select **Include**. **Remove** deletes just that portrait and offers **Undo**. On touchscreens, swipe to scroll. Tap **Move photo** to drag or pinch and **Done** to scroll again. With a mouse, drag to position and use the wheel to zoom. The arrow keys move the crop, Shift makes larger moves and plus or minus changes zoom. **View in frame** hides the overlap. **Reset crop** returns to the original suggestion.
 4. Set the copies per portrait, open **Print sheet**, then choose paper, orientation and margins. To adjust a portrait, select it directly on the sheet. Save a PDF of all sheets or a JPEG of the sheet currently shown.
 5. Choose the matching paper in the print dialog. Print the PDF at **Actual Size (100%)** with fitting and automatic borderless enlargement off. Verify the labeled scale mark when present, or measure a test cutout. Widen margins if your printer clips the edges. Cut on the outlines.
+
+The two numbered tabs switch between framing and printing. With a tab focused, use the left and right arrow keys to switch. **Add photos** appends pictures. The **Project** menu holds **Open project**, **Save project** and **Start over**.
 
 ## Find a size
 
@@ -80,7 +82,7 @@ The editor warns when a crop supplies fewer than 150 working pixels per printed 
 
 ## Save and reopen a project
 
-1. Select **Save project** from the editor or print preview, name the project and choose **Download ZIP**. Save again after making further changes. Each download is a separate snapshot.
+1. Select **Project → Save project** from either tab, name the project and choose **Download ZIP**. Save again after making further changes. Each download is a separate snapshot.
 2. Keep the ZIP intact and private. It contains the uncropped working photos, including people outside a crop and any you skipped. Anyone with the ZIP can see those photos. It is not encrypted.
 3. On the same device or another one, choose **Open project** or drop the ZIP onto the page. The editor checks the project locally before asking to replace any current work. If you have unsaved edits, cancel and save those first.
 
@@ -110,7 +112,9 @@ The planner keeps a cutting gap between prints and suggests a different paper or
 
 ## Privacy and limits
 
-The complete app, fonts, samples and face detector are embedded. The site needs no account, API keys, analytics or server code. All photo decoding and face detection happen on the device. The editor keeps its state in memory until the user reloads, closes or resets the page. It does not persist photos or edits in browser storage. Exported files remain wherever the user saves them.
+The complete app, fonts, samples and face detector are embedded. The site needs no account, API keys, analytics or server code. All photo decoding and face detection happen on the device. Photos, names, faces and individual edits stay in memory until the user reloads, closes or resets the page. Exported files remain wherever the user saves them.
+
+**Start over** keeps your preferences. The browser stores the selected print size (including custom shape, measurements and extra per edge), unit choice, preferred paper, starting framing and automatic orientation in `printable-memories.preferences.v1`. A larger print can use a temporary paper suggestion without replacing your preferred paper. A ZIP opens with its own settings. Per-photo changes stay with the project. To clear just the stored preferences, choose **Reset preferences** on the start screen. When browser storage is unavailable, choices last for the current tab only.
 
 After a PDF or JPEG is ready, the print panel offers an optional link to support Catalyst Forge. The link opens Buy Me a Coffee in a separate tab. The app loads no third-party widget, shares no photos or print settings, and keeps the link off the printed sheet.
 
@@ -134,6 +138,7 @@ The output path is relative to `src/`. No npm install is required.
 - `src/template.html`, `src/style.css`, `src/mark.svg` and `src/app.js` contain the interface and interactions. The help dialog uses `src/guide.html` and `src/guide.css`.
 - `src/photo-input.js` handles file types and runs the embedded HEIC decoder in a temporary worker. [Decoder build instructions](src/heic/README.md) cover the pinned dependency, limits and synthetic test images.
 - `src/presets.js` holds the print sizes, unit conversions, menu labels and suggested paper for each new project. Preset keys persist in project ZIPs.
+- `src/preferences.js` validates and stores only reusable choices. The project ZIP has its own schema and storage path.
 - `src/measurements.js` parses physical measurements. `src/test-sheet.js` lays out actual-size test variants, captions and calibration line on one page.
 - `src/framing.js` chooses one crop per face or photo and calculates starting positions and zoom limits. The home examples and editor use the same geometry.
 - `src/project.js` stores a versioned `project.json` and one `photos/N.png` for each working image. `src/project-zip.js` writes standard uncompressed ZIP entries and checks entry names, bounds, headers and CRCs before opening a project. The browser never extracts files to disk.

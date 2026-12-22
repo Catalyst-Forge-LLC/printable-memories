@@ -77,7 +77,7 @@ globalThis.PrintSizes=(()=>{
     const size=p.shape==='circle'?fmt(w):fmt(w)+' × '+fmt(h);
     return p.name+' · '+size+' '+p.unit;
   }
-  function paperFor(key,w,h,margin){
+  function paperFor(key,w,h,margin,preferred){
     // Keep finished sizes distinct from stock. A3 is the last resort for
     // large custom prints, and the next paper size for a full A4 cutout.
     let order=['4','10','5','8','a5','us','a4','a3'];
@@ -85,7 +85,10 @@ globalThis.PrintSizes=(()=>{
     else if(key==='isoA4'||key==='isoA5'||key==='isoA6')order=['a6','a5','a4','a3'];
     else if(key==='photoL'||key==='photo2L')order=['jpL','jp2L','a5','jisb5','a4','a3'];
     const short=Math.min(w,h)+2*margin,long=Math.max(w,h)+2*margin;
-    const paper=order.find(k=>short<=papers[k][0]&&long<=papers[k][1])||'4';
+    // Suggest larger stock for this project without replacing the user's choice.
+    const known=typeof preferred==='string'&&Object.hasOwn(papers,preferred);
+    if(known)order.unshift(preferred);
+    const paper=order.find(k=>short<=papers[k][0]+1e-8&&long<=papers[k][1]+1e-8)||(known?preferred:'4');
     const wallet=(key==='wallet'||key==='wallet2')&&w<h;
     return {paper,landscape:long>papers[paper][0]?w>h:wallet};
   }
