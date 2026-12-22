@@ -315,21 +315,45 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:36vh;o
 }
 @media(max-width:740px){
   .top{min-height:68px;height:auto;flex-wrap:wrap;padding-block:11px;column-gap:5px}
-  .top .brand{margin-right:auto}
+  .top .identity{width:100%;justify-content:center}
   .headtools{gap:7px}
   #projectButton{padding:0 10px;min-height:39px;font-size:13px;gap:5px}
   #projectButton svg:first-child{display:none}
   .top:has(#saveProject[hidden]) .headtools{display:contents}
-  .top:has(#saveProject[hidden]) .brand{width:100%;justify-content:center;margin:0 0 3px}
+  .top:has(#projectButton:not([hidden])){justify-content:center}
   .top:has(#saveProject[hidden]){justify-content:center;column-gap:22px;padding-bottom:6px}
   .top:has(#saveProject[hidden]) #help{width:auto}
   .top:has(#saveProject[hidden]) #help span{display:inline}
 }
-@media(max-width:420px){
-  .top:has(#projectButton:not([hidden])) .brand{font-size:clamp(18px,5.7vw,23px)}
-  .top:has(#projectButton:not([hidden])) .brand img{width:clamp(24px,7.6vw,31px);height:auto;margin-right:5px}
-  #projectButton{padding:0 7px;gap:3px}
-  #help{width:30px}
+
+/* The other Memories app opens separately so the editor stays in place. */
+.identity{display:flex;align-items:center;gap:20px}
+.companion{display:flex;flex-direction:column;justify-content:center;min-height:42px;padding-left:20px;border-left:1px solid var(--edge);color:var(--pine);text-decoration:none;white-space:nowrap;line-height:1.45}
+.companion strong{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:650}
+.companion .ico{width:15px;height:15px}
+.companion small{font-size:12px;color:var(--mute);font-weight:450}
+.companion:hover strong,.companion:focus-visible strong{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:540px){
+  .identity{flex-direction:column;gap:0}
+  .companion{padding:0;border:0;min-height:32px;flex-direction:row;align-items:center;gap:6px}
+  .companion strong{font-size:12px;gap:2px}
+  .companion small{order:-1;font-size:12px}
+  .companion small::after{content:' ·';padding-left:2px}
+}
+@media(max-width:360px){.companion small{display:none}}
+@media(min-width:741px) and (max-width:900px){
+  .top .brand{font-size:25px}
+  .identity{gap:12px}
+  .companion{padding-left:12px}
+  .companion small{display:none}
+}
+@media(max-width:740px){
+  .top .headtools{gap:22px;position:relative}
+  .top .projectTools{position:static}
+  #projectButton:not([hidden])+#projectActions{left:50%;right:auto;transform:translateX(-50%)}
+  .top #projectButton{min-height:36px}
+  .top #help{width:auto}
+  .top #help span{display:inline}
 }
 @media(max-width:420px){
   #dialog:has(.nameField){padding:20px}
